@@ -10,10 +10,10 @@ export default function FaqSection() {
     <div className="mx-auto max-w-3xl" id="faq" data-reveal="up">
       <div className="text-center mb-8 sm:mb-10">
         <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-terracotta before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-          Frequently Asked Questions
+          Common Questions
         </span>
         <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-espresso mt-3 leading-tight">
-          Everything You Need to Know
+          Quick Answers
         </h2>
       </div>
 

@@ -79,7 +79,7 @@ function ModernCalendar({
           isCheckIn ? 'bg-terracotta/20 text-coastal-gold' : 'bg-lagoon/12 text-lagoon'
         }`}
       >
-        {isCheckIn ? '● Check-In Calendar' : '○ Check-Out Calendar'}
+        {isCheckIn ? '● Check In' : '○ Check Out'}
       </span>
 
       <div className="flex items-center justify-between mb-4">
@@ -230,14 +230,14 @@ export default function BookingClient() {
   const waMessage = [
     `Hello Mandodari Twin Villa!`,
     `I would like to check availability for:`,
-    `- Package: ${selectedRoom.name}`,
-    `- Check-in: ${formatDisplay(checkInDate)} (from 2:00 PM)`,
-    `- Check-out: ${formatDisplay(checkOutDate)} (by 11:00 AM)`,
-    `- Nights: ${nights}`,
-    `- Guests: ${adults} adult(s)`,
+    `Package: ${selectedRoom.name}`,
+    `Check in: ${formatDisplay(checkInDate)} (from 2:00 PM)`,
+    `Check out: ${formatDisplay(checkOutDate)} (by 11:00 AM)`,
+    `Nights: ${nights}`,
+    `Guests: ${adults} adult(s)`,
     totalRate !== null
-      ? `- Estimated Total: LKR ${totalRate.toLocaleString()} (includes free breakfast)`
-      : `- Rate: Custom 1–2 guest direct quote`,
+      ? `Estimated Total: LKR ${totalRate.toLocaleString()} (includes free breakfast)`
+      : `Rate: Direct 1 or 2 guest quote`,
   ].join('\n');
 
   const waUrl = `${VILLA_INFO.whatsappUrl}&text=${encodeURIComponent(waMessage)}`;
@@ -335,11 +335,11 @@ export default function BookingClient() {
 
         <div className="flex flex-col gap-3 border-y border-white/10 py-4 text-sm">
           <div className="flex justify-between gap-2">
-            <span className="text-sand-light/70">Check-in</span>
+            <span className="text-sand-light/70">Check in</span>
             <span className="font-semibold text-white">{formatDisplay(checkInDate)}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-sand-light/70">Check-out</span>
+            <span className="text-sand-light/70">Check out</span>
             <span className="font-semibold text-white">{formatDisplay(checkOutDate)}</span>
           </div>
           <div className="flex justify-between gap-2">

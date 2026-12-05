@@ -42,13 +42,13 @@ export default function GallerySection() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center mb-10 sm:mb-12" data-reveal="up">
           <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-            Visual Tour
+            Photo Gallery
           </span>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-3 leading-tight">
-            Inside Mandodari Twin Villa
+            Inside the Villa
           </h2>
           <p className="text-sm sm:text-base text-sand-light/70">
-            Authentic photography from our Booking.com &amp; Facebook listings — tap any photo to view full screen.
+            Real photos of the pool, rooms, kitchens, and garden. Tap any photo to enlarge.
           </p>
         </div>
 

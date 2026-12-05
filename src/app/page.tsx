@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import { Waves, Umbrella, UtensilsCrossed, Wifi, Car, Sparkles, MapPin, Clock, CreditCard } from 'lucide-react';
+import { Compass, Waves, Umbrella, UtensilsCrossed, Wifi, Car, Sparkles, MapPin, Clock, CreditCard } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import GallerySection from '@/components/GallerySection';
 import FaqSection from '@/components/FaqSection';
-import { NEARBY_LANDMARKS, VILLA_HIGHLIGHTS, VILLA_INFO, VILLA_PACKAGES } from '@/data/villaData';
+import { FAMOUS_DESTINATIONS, NEARBY_BEACHES, NEARBY_LANDMARKS, VILLA_HIGHLIGHTS, VILLA_INFO, VILLA_PACKAGES } from '@/data/villaData';
 
 export default function HomePage() {
   return (
@@ -60,10 +60,10 @@ export default function HomePage() {
               {VILLA_INFO.tagline}
             </span>
             <h1 className="hero-stagger-2 font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-semibold leading-[1.08] tracking-tight text-white mt-4 mb-5 drop-shadow-lg">
-              A Private Coastal Twin Villa Steps from Goyambokka Beach.
+              Your Private Pool Villa Near Goyambokka Beach.
             </h1>
             <p className="hero-stagger-3 max-w-xl text-sm sm:text-base md:text-lg leading-relaxed text-sand-light/85 mb-8">
-              Set across 1,620 m&sup2; on Kadurupokuna Road in Tangalle — enjoy two air-conditioned king bedrooms, a year-round private swimming pool, two equipped kitchens, lush garden terraces, and complimentary breakfast just 350m from the shore.
+              Two AC king bedrooms, a private swimming pool, two kitchens, and free breakfast on a quiet garden lane just 350 m from the beach.
             </p>
             <div className="hero-stagger-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
               <Link
@@ -112,24 +112,24 @@ export default function HomePage() {
                 01
               </span>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 before:bg-terracotta">
-                Symmetrical Twin Architecture
+                The Villa
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-4 leading-[1.1]">
-                Spacious Ground-Floor Living Designed for Effortless Comfort.
+                Two Quiet Wings Around One Garden Patio.
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-sand-light/75 mb-6">
-                Built with warm sand-toned walls, terracotta steps, and twin glass-fronted wings opening onto a central covered patio, <strong className="text-white">Mandodari Twin Villa</strong> offers two separate A/C king bedrooms, two private bathrooms, a bright living &amp; dining room, two equipped kitchens, and two washing machines.
+                Built on one easy ground floor level, <strong className="text-white">Mandodari Twin Villa</strong> gives you two private AC king bedrooms, two bathrooms, two kitchens, and two washing machines opening onto a shaded patio.
               </p>
               <Link href="/booking" className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
-                Reserve the Entire Villa &rarr;
+                Book the Villa &rarr;
               </Link>
             </div>
             <div className="lg:col-span-6 relative" data-reveal="right">
               <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl aspect-[4/3.6] sm:aspect-[4/4.1]">
-                <img src="/images/cover.jpg" alt="Mandodari Twin Villa symmetrical facade and garden terrace" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+                <img src="/images/cover.jpg" alt="Mandodari Twin Villa front facade and garden" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
               </div>
               <div className="animate-float-slow mt-3 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-6 rounded-xl sm:rounded-2xl border border-terracotta/40 bg-ocean-deep/92 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm text-sand-light backdrop-blur-md shadow-xl">
-                <strong className="text-coastal-gold">1,620 m&sup2;</strong> Private Estate &bull; 2 King A/C Suites
+                <strong className="text-coastal-gold">1,620 m&sup2;</strong> Garden &bull; 2 King Suites
               </div>
             </div>
           </article>
@@ -141,54 +141,69 @@ export default function HomePage() {
                 02
               </span>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 before:bg-terracotta">
-                Year-Round Private Pool
+                Private Pool
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-4 leading-[1.1]">
-                Sunlit Poolside Lounging &amp; Illuminated Evening Swims.
+                Sunny Afternoons &amp; Calm Evening Swims.
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-sand-light/75 mb-6">
-                Step straight from your shaded patio across manicured stepping stones to your private tiered swimming pool. Surrounded by sun loungers, tropical greenery, and warm night lighting, the pool is open year-round exclusively for your group.
+                Walk straight from your patio to a clean, private pool surrounded by sun loungers and palms. It stays open all year, lit up softly after sunset, just for your group.
               </p>
               <a href="#gallery" className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
-                Explore Pool &amp; Garden Photos &rarr;
+                See Pool Photos &rarr;
               </a>
             </div>
             <div className="lg:col-span-6 lg:order-1 relative" data-reveal="left">
               <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl aspect-[4/3.6] sm:aspect-[4/4.1]">
-                <img src="/images/fb/f02.jpg" alt="Private outdoor swimming pool and sun loungers at Mandodari Twin Villa" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+                <img src="/images/new-jpg/IMG_4946.jpg" alt="Private swimming pool with waterfall and sun loungers" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
               </div>
               <div className="animate-float-slow mt-3 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-6 rounded-xl sm:rounded-2xl border border-terracotta/40 bg-ocean-deep/92 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm text-sand-light backdrop-blur-md shadow-xl">
-                <strong className="text-coastal-gold">Private Pool</strong> &bull; Open All Year &bull; All Ages Welcome
+                <strong className="text-coastal-gold">Private Pool</strong> &bull; Open All Year
               </div>
             </div>
           </article>
 
           {/* Chapter 03 */}
           <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center" id="chapter-03">
-            <div className="lg:col-span-6 relative pt-6 sm:pt-8 lg:pl-8" data-reveal="left">
+            <div className="lg:col-span-5 relative pt-6 sm:pt-8 lg:pl-8" data-reveal="left">
               <span className="pointer-events-none select-none absolute -top-3 left-0 font-sans text-6xl sm:text-8xl font-extrabold leading-none text-white/[0.06]">
                 03
               </span>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 before:bg-terracotta">
-                Goyambokka &amp; Red Beach
+                Nearby Beaches
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-4 leading-[1.1]">
-                Three Iconic Southern Beaches Within Walking Distance.
+                Minutes from Tangalle&apos;s Best Bays.
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-sand-light/75 mb-6">
-                Positioned along peaceful Kadurupokuna Road, you are only 350m–650m from golden Goyambokka Beach, 600m from Red Beach, and 1 km from Silent Beach and Tangalle Town — with Siharas Cafe, Redbeach Cafe, and Chanika Restaurant just down the lane.
+                Goyambokka Beach is a 350 m walk down Kadurupokuna Road. Red Beach is 600 m away, and Silent Beach is 1 km from the gate, with local cafes along the way.
               </p>
               <a href="#location" className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
-                See Nearby Beaches &amp; Map &rarr;
+                View Map &amp; Distances &rarr;
               </a>
             </div>
-            <div className="lg:col-span-6 relative" data-reveal="right">
-              <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl aspect-[4/3.6] sm:aspect-[4/4.1]">
-                <img src="/images/booking/b03.jpg" alt="King canopy bedroom at Mandodari Twin Villa" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
-              </div>
-              <div className="animate-float-slow mt-3 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-6 rounded-xl sm:rounded-2xl border border-terracotta/40 bg-ocean-deep/92 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm text-sand-light backdrop-blur-md shadow-xl">
-                <strong className="text-coastal-gold">350 m</strong> to Goyambokka Beach &bull; Private Beach Area
-              </div>
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5" data-reveal="right">
+              {NEARBY_BEACHES.map((beach) => (
+                <div
+                  key={beach.name}
+                  className="group overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-ocean-card/70 shadow-2xl"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img
+                      src={beach.image}
+                      alt={beach.name}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <span className="absolute top-3 left-3 rounded-full bg-ocean-deep/85 px-3 py-1 text-[11px] font-bold text-coastal-gold border border-white/10 backdrop-blur-md">
+                      {beach.distance}
+                    </span>
+                  </div>
+                  <div className="p-4 sm:p-5">
+                    <h3 className="font-serif text-xl font-semibold text-white mb-1">{beach.name}</h3>
+                    <p className="text-xs sm:text-sm text-sand-light/75 leading-relaxed">{beach.note}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </article>
         </div>
@@ -199,13 +214,13 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-14" data-reveal="up">
             <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-terracotta before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-              The Villa Experience
+              What&apos;s Included
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-espresso mt-3 mb-3 leading-tight">
-              Everything Crafted for a Relaxed Tangalle Stay
+              Simple Comforts for Your Stay
             </h2>
             <p className="text-sm sm:text-base text-[#525c64]">
-              Verified amenities from our Booking.com and Facebook listings — combining private coastal living with full home convenience.
+              Everything you need for a relaxed coastal break in Tangalle.
             </p>
           </div>
 
@@ -213,33 +228,33 @@ export default function HomePage() {
             {[
               {
                 icon: Waves,
-                title: 'Private Outdoor Pool',
-                desc: 'Year-round swimming pool with shallow steps, night lighting, and poolside sun loungers.',
+                title: 'Private Pool',
+                desc: 'Tiered outdoor pool with waterfall, night lighting, and sun loungers.',
               },
               {
                 icon: Umbrella,
-                title: 'Private Beach Area',
-                desc: 'Steps from Goyambokka Beach (350m–650m) and Red Beach (600m) with beach umbrellas available.',
+                title: 'Walk to the Beach',
+                desc: '350 m to Goyambokka Beach and 600 m to Red Beach.',
               },
               {
                 icon: UtensilsCrossed,
-                title: '2 Equipped Kitchens & Breakfast',
-                desc: 'Includes refrigerator, toaster, electric kettle, kitchenware, dining table, plus free breakfast.',
+                title: '2 Kitchens & Breakfast',
+                desc: 'Fridge, stove, kettle, toaster, tableware, and free morning breakfast.',
               },
               {
                 icon: Sparkles,
-                title: '2 King A/C Suites & Laundry',
-                desc: 'Canopy king beds with mosquito nets, A/C, fans, ironing facilities, and 2 washing machines.',
+                title: '2 AC King Suites',
+                desc: 'Canopy king beds, mosquito nets, fans, iron, and 2 washing machines.',
               },
               {
                 icon: Wifi,
-                title: 'Free Wi-Fi & Work Desk',
-                desc: 'Complimentary Wi-Fi advertised for direct guests, dedicated work desk, and bedside sockets.',
+                title: 'Free WiFi & Desk',
+                desc: 'Reliable WiFi, dedicated work desk, and bedside power sockets.',
               },
               {
                 icon: Car,
-                title: 'Free Private Parking',
-                desc: 'Secure on-site private parking at no extra cost and no advance reservation required.',
+                title: 'Private Parking',
+                desc: 'Free gated parking right inside the villa grounds.',
               },
             ].map((item, idx) => {
               const Icon = item.icon;
@@ -269,13 +284,13 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-14" data-reveal="up">
             <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-              Accommodation &amp; Direct Rates
+              Rates &amp; Stays
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-3 leading-tight">
               Your Private Villa in Goyambokka
             </h2>
             <p className="text-sm sm:text-base text-sand-light/70">
-              Reserve the entire 2-bedroom pool villa for up to 4 guests at Rs. 30,000/night (free breakfast included), or reach out for custom couple stays.
+              Book the full 2 bedroom villa for up to 4 guests at LKR 30,000 per night with breakfast, or message us for couple rates.
             </p>
           </div>
 
@@ -352,6 +367,46 @@ export default function HomePage() {
       {/* Gallery */}
       <GallerySection />
 
+      {/* Famous Tangalle Destinations */}
+      <section className="bg-ocean-deep py-16 sm:py-24 border-t border-white/10" id="destinations">
+        <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-14" data-reveal="up">
+            <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
+              Explore Tangalle
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-3 leading-tight">
+              Famous Spots Around the Villa
+            </h2>
+            <p className="text-sm sm:text-base text-sand-light/70">
+              From sea turtle beaches to ancient rock temples, southern Sri Lanka&apos;s highlights are all close by.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {FAMOUS_DESTINATIONS.map((spot, idx) => (
+              <div
+                key={spot.name}
+                data-reveal="up"
+                style={{ '--reveal-delay': `${idx * 65}ms` } as CSSProperties}
+                className="group rounded-3xl border border-white/10 bg-ocean-card/80 p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-terracotta/45 hover:shadow-2xl"
+              >
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-terracotta/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-coastal-gold border border-terracotta/25">
+                    <Compass size={13} />
+                    {spot.tag}
+                  </span>
+                  <span className="text-xs font-semibold text-sand-light/70">{spot.distance}</span>
+                </div>
+                <h3 className="font-serif text-xl sm:text-2xl font-semibold text-white mb-2 group-hover:text-coastal-gold transition-colors">
+                  {spot.name}
+                </h3>
+                <p className="text-sm leading-relaxed text-sand-light/75">{spot.note}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Location, Landmarks, Policies & FAQ */}
       <section className="bg-sand-warm py-16 sm:py-24 text-espresso" id="location">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
@@ -364,7 +419,7 @@ export default function HomePage() {
                 Kadurupokuna Road, Goyambokka, Tangalle
               </h2>
               <p className="text-sm sm:text-base text-[#525c64] mb-6 leading-relaxed">
-                Peacefully tucked along Kadurupokuna Road (82200 Tangalle), Mandodari Twin Villa places you within a short walk of Sri Lanka&apos;s most scenic southern coves and local beachfront cafes.
+                Tucked along Kadurupokuna Road in Tangalle, just a short walk to golden bays and local cafes.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6">
@@ -412,10 +467,10 @@ export default function HomePage() {
                 <div className="rounded-2xl border border-espresso/10 bg-white p-5">
                   <div className="flex items-center gap-2 text-terracotta font-semibold text-xs uppercase tracking-wider mb-2">
                     <Clock size={15} />
-                    Check-In &amp; Out
+                    Check In &amp; Out
                   </div>
-                  <p className="text-xs sm:text-sm text-espresso font-medium">Check-in: {VILLA_INFO.checkInWindow}</p>
-                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">Check-out: {VILLA_INFO.checkOutWindow}</p>
+                  <p className="text-xs sm:text-sm text-espresso font-medium">Check in: {VILLA_INFO.checkInWindow}</p>
+                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">Check out: {VILLA_INFO.checkOutWindow}</p>
                 </div>
 
                 <div className="rounded-2xl border border-espresso/10 bg-white p-5">
@@ -424,7 +479,7 @@ export default function HomePage() {
                     House Rules &amp; Payment
                   </div>
                   <p className="text-xs sm:text-sm text-espresso font-medium">Visa, Mastercard &amp; Cash</p>
-                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">Non-smoking &bull; No pets &bull; No parties</p>
+                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">No smoking &bull; No pets &bull; No parties</p>
                 </div>
               </div>
             </div>

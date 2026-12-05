@@ -37,9 +37,9 @@ export default function Footer() {
             <h4 className="font-serif text-xl font-semibold text-coastal-gold mb-4">Guest Info</h4>
             <ul className="flex flex-col gap-2.5 text-sm text-sand-light/70">
               <li><Link href="/#location" className="hover:text-terracotta transition-colors">Beaches &amp; Directions</Link></li>
-              <li><Link href="/#faq" className="hover:text-terracotta transition-colors">Frequently Asked Questions</Link></li>
-              <li>Check-in: {VILLA_INFO.checkInWindow}</li>
-              <li>Check-out: {VILLA_INFO.checkOutWindow}</li>
+              <li><Link href="/#faq" className="hover:text-terracotta transition-colors">Common Questions</Link></li>
+              <li>Check in: {VILLA_INFO.checkInWindow}</li>
+              <li>Check out: {VILLA_INFO.checkOutWindow}</li>
             </ul>
           </div>
 

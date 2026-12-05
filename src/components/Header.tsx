@@ -35,18 +35,18 @@ export default function Header() {
           : 'bg-transparent py-4 sm:py-5'
       }`}
     >
-      <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 sm:gap-3 shrink-0">
           <img
             src="/images/logo.jpg"
             alt="Mandodari Twin Villa Logo"
-            className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover border-2 border-terracotta/70 shadow-md"
+            className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover border-2 border-terracotta/70 shadow-md"
           />
-          <span className="flex flex-col leading-tight min-w-0">
-            <span className="font-serif text-lg sm:text-xl font-bold tracking-wide text-sand-light truncate">
+          <span className="flex flex-col leading-tight">
+            <span className="font-serif text-base sm:text-xl font-bold tracking-wide text-sand-light whitespace-nowrap">
               MANDODARI
             </span>
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-coastal-gold truncate">
+            <span className="text-[9.5px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.18em] text-coastal-gold whitespace-nowrap">
               Twin Villa &bull; Tangalle
             </span>
           </span>
@@ -65,20 +65,20 @@ export default function Header() {
           ))}
         </ul>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {isBooking ? (
             <Link
               href="/"
-              className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/5 px-3.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-terracotta hover:text-coastal-gold"
+              className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/5 px-3 py-1.5 sm:px-5 sm:py-2.5 text-[11px] sm:text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-terracotta hover:text-coastal-gold whitespace-nowrap"
             >
-              &larr; Villa Home
+              &larr; Home
             </Link>
           ) : (
             <Link
               href="/booking"
-              className="btn-shimmer inline-flex items-center justify-center rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-4 py-2 sm:px-6 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-terracotta/25 transition-all hover:-translate-y-0.5"
+              className="btn-shimmer inline-flex items-center justify-center rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-3.5 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-sm font-bold text-white shadow-lg shadow-terracotta/25 transition-all hover:-translate-y-0.5 whitespace-nowrap"
             >
-              Reserve Villa
+              Reserve
             </Link>
           )}
 

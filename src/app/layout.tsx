@@ -17,9 +17,9 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Mandodari Twin Villa — Private Pool Sanctuary | Goyambokka, Tangalle',
+  title: 'Mandodari Twin Villa | Private Pool Villa in Goyambokka, Tangalle',
   description:
-    'Mandodari Twin Villa on Kadurupokuna Road, Goyambokka, Tangalle, Sri Lanka. A 1,620 m² private coastal villa with 2 A/C king bedrooms, year-round swimming pool, lush garden, and private beach access.',
+    'Private 2 bedroom pool villa on Kadurupokuna Road, Goyambokka, Tangalle. AC king suites, two kitchens, lush garden, and a 350 m walk to Goyambokka Beach.',
 };
 
 export default function RootLayout({

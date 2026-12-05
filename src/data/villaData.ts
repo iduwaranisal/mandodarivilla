@@ -23,11 +23,25 @@ export interface FaqItem {
   a: string;
 }
 
+export interface BeachSpot {
+  name: string;
+  distance: string;
+  image: string;
+  note: string;
+}
+
+export interface DestinationSpot {
+  name: string;
+  distance: string;
+  tag: string;
+  note: string;
+}
+
 export const VILLA_INFO = {
   name: 'Mandodari Twin Villa',
-  tagline: 'Coastal Serenity in Goyambokka, Tangalle',
+  tagline: 'Goyambokka, Tangalle',
   address: 'Kadurupokuna Road, Goyambokka, Tangalle 82200, Sri Lanka',
-  shortAddress: 'Goyambokka, Tangalle 82200',
+  shortAddress: 'Goyambokka, Tangalle',
   phone: '+94 71 153 9315',
   displayPhone: '071 153 9315',
   email: 'mandodaritwinvilla@gamail.com',
@@ -36,111 +50,186 @@ export const VILLA_INFO = {
   bookingUrl: 'https://www.booking.com/hotel/lk/mandodari-twin-villa.html',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Mandodari+Twin+Villa+Kadurupokuna+Road+Goyambokka+Tangalle',
   mapsEmbedQuery: 'Mandodari+Twin+Villa,+Kadurupokuna+Road,+Goyambokka,+Tangalle+82200,+Sri+Lanka',
-  checkInWindow: '2:00 PM – 11:30 PM (14:00 – 23:30)',
-  checkOutWindow: '10:00 AM – 11:00 AM (10:00 – 11:00)',
+  checkInWindow: '2:00 PM to 11:30 PM',
+  checkOutWindow: '10:00 AM to 11:00 AM',
   propertySize: '1,620 m²',
 };
 
 export const VILLA_PACKAGES: VillaPackage[] = [
   {
     id: 'entire-twin-villa',
-    name: 'Villa with Private Pool',
-    badge: 'Entire Ground-Floor Villa • Up to 4 Guests',
+    name: 'Entire Twin Villa',
+    badge: 'Full Villa • Up to 4 Guests',
     capacity: 'Up to 4 Adults',
     maxGuests: 4,
     rate: 30000,
     rateLabel: 'LKR 30,000 / night',
-    image: '/images/booking/b01.jpg',
-    shortDesc: '2 King A/C Bedrooms • 2 Bathrooms • 2 Kitchens • Free Breakfast',
+    image: '/images/new-jpg/IMG_4980.jpg',
+    shortDesc: '2 King AC Bedrooms • 2 Bathrooms • 2 Kitchens • Free Breakfast',
     description:
-      'Exclusive 1,620 m² ground-floor twin villa featuring two separate air-conditioned king bedrooms, two private bathrooms, a living & dining room, two equipped kitchens, two washing machines, a garden-view terrace, and a private outdoor swimming pool.',
-    tags: ['2 King Beds', 'Private Pool', 'Free Breakfast', '2 Kitchens & Washers'],
+      'The whole ground floor villa is yours: two king bedrooms with AC, two bathrooms, two kitchens, two washing machines, a garden patio, and your own private pool.',
+    tags: ['2 King Beds', 'Private Pool', 'Free Breakfast', '2 Kitchens'],
   },
   {
     id: 'couple-retreat',
-    name: 'Private Twin-Wing Retreat',
-    badge: 'Couples & Small Families • 1–2 Guests',
-    capacity: '1–2 Guests',
+    name: 'Private Twin Wing',
+    badge: 'Couples • 1 or 2 Guests',
+    capacity: '1 or 2 Guests',
     maxGuests: 2,
     rate: null,
-    rateLabel: 'Custom Direct Rate',
-    image: '/images/booking/b03.jpg',
-    shortDesc: '1 King Canopy Suite • Full Pool & Garden Access • Free Breakfast',
+    rateLabel: 'Direct Couple Rate',
+    image: '/images/new-jpg/IMG_4958.jpg',
+    shortDesc: '1 King Canopy Suite • Pool & Garden Access • Free Breakfast',
     description:
-      'Ideal for couples seeking complete privacy just steps from Goyambokka and Red Beach. Enjoy a king four-poster bed with mosquito net, A/C, private entrance, pool terrace, and complimentary breakfast.',
-    tags: ['King Canopy Bed', 'Private Entrance', 'Pool Terrace', 'Beach Access'],
+      'A quiet private wing for couples, just a short walk from Goyambokka Beach. Includes a king canopy bed, AC, private entrance, pool access, and breakfast.',
+    tags: ['King Canopy Bed', 'Private Entrance', 'Pool Access', 'Free Breakfast'],
   },
 ];
 
 export const VILLA_HIGHLIGHTS = [
   {
-    title: 'Year-Round Private Pool',
-    detail: 'Tiered outdoor swimming pool lit up for tranquil evening dips, open all year for all ages.',
+    title: 'Private Pool',
+    detail: 'Clean tiered pool with waterfall and night lights, open all year.',
   },
   {
-    title: 'Steps to Goyambokka & Red Beach',
-    detail: 'Only 350m–650m from Goyambokka Beach, 600m from Red Beach, and 1 km from Silent Beach.',
+    title: 'Walk to the Beach',
+    detail: '350 m to Goyambokka Beach, 600 m to Red Beach, 1 km to Silent Beach.',
   },
   {
-    title: '2 Equipped Kitchens & Laundry',
-    detail: 'Refrigerator, toaster, electric kettle, full kitchenware, dining area, and 2 washing machines.',
+    title: '2 Kitchens & Washers',
+    detail: 'Fridge, stove, kettle, toaster, tableware, and two washing machines.',
   },
   {
-    title: 'Complimentary Breakfast & Wi-Fi',
-    detail: 'Direct bookings include free breakfast, free Wi-Fi, and free on-site private parking.',
+    title: 'Breakfast & Parking',
+    detail: 'Free breakfast, free WiFi, and private parking inside the gate.',
+  },
+];
+
+export const NEARBY_BEACHES: BeachSpot[] = [
+  {
+    name: 'Goyambokka Beach',
+    distance: '350 m walk',
+    image: '/images/beaches/Luxury-hotels-on-Goyambokka-Beach.jpg',
+    note: 'Calm golden bay with soft sand and beachside cafes.',
+  },
+  {
+    name: 'Silent Beach',
+    distance: '1 km away',
+    image: '/images/beaches/silent-beach-tangalle-sri-lanka.jpg',
+    note: 'Wide palm lined cove great for morning walks and quiet swims.',
+  },
+];
+
+export const FAMOUS_DESTINATIONS: DestinationSpot[] = [
+  {
+    name: 'Red Beach',
+    distance: '600 m walk',
+    tag: 'Beach',
+    note: 'Dramatic red cliffs and turquoise surf, ideal for sunset walks.',
+  },
+  {
+    name: 'Tangalle Lagoon',
+    distance: '1.5 km away',
+    tag: 'Kayaking',
+    note: 'Calm mangrove waters for morning paddling and birdwatching.',
+  },
+  {
+    name: 'Rekawa Turtle Watch',
+    distance: '12 km • 20 min',
+    tag: 'Wildlife',
+    note: 'See wild sea turtles nesting under the stars along Rekawa Beach.',
+  },
+  {
+    name: 'Hummanaya Blowhole',
+    distance: '14 km • 25 min',
+    tag: 'Nature',
+    note: 'Sri Lanka’s famous natural ocean blowhole shooting water high into the air.',
+  },
+  {
+    name: 'Mulkirigala Rock Temple',
+    distance: '20 km • 30 min',
+    tag: 'Heritage',
+    note: 'Ancient cliffside cave temples with murals and sweeping jungle views.',
+  },
+  {
+    name: 'Kalametiya Bird Sanctuary',
+    distance: '22 km • 35 min',
+    tag: 'Safari',
+    note: 'Peaceful boat rides through coastal lagoons rich with tropical birds.',
   },
 ];
 
 export const NEARBY_LANDMARKS = [
-  { name: 'Goyambokka Beach', distance: '350 m – 650 m', type: 'Beach' },
+  { name: 'Goyambokka Beach', distance: '350 m', type: 'Beach' },
   { name: 'Siharas Tangalle Cafe', distance: '350 m', type: 'Dining' },
   { name: 'Red Beach', distance: '600 m', type: 'Beach' },
-  { name: 'Redbeach Cafe & Restaurant', distance: '750 m', type: 'Dining' },
+  { name: 'Redbeach Cafe', distance: '750 m', type: 'Dining' },
   { name: 'Chanika Restaurant', distance: '800 m', type: 'Dining' },
-  { name: 'Silent Beach & Tangalle Town', distance: '1.0 km', type: 'Town & Beach' },
+  { name: 'Silent Beach & Tangalle', distance: '1.0 km', type: 'Beach' },
   { name: 'Marakkalagoda Beach', distance: '1.1 km', type: 'Beach' },
   { name: 'Beliatta Train Station', distance: '8.0 km', type: 'Transit' },
-  { name: 'Maha Wewa Lake', distance: '12 km', type: 'Nature' },
-  { name: 'Mattala Rajapaksa Int. Airport', distance: '58 km', type: 'Airport' },
 ];
 
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
-  { src: '/images/booking/b01.jpg', cat: 'exterior', caption: 'Symmetrical Twin Villa Exterior, Manicured Lawn & Terracotta Steps' },
-  { src: '/images/cover.jpg', cat: 'exterior', caption: 'Mandodari Twin Villa Coastal Facade & Covered Patio' },
-  { src: '/images/fb/f02.jpg', cat: 'pool', caption: 'Private Outdoor Swimming Pool & Sun Loungers' },
-  { src: '/images/booking/b06.jpg', cat: 'pool', caption: 'Illuminated Villa & Poolside Sanctuary at Dusk' },
-  { src: '/images/booking/b03.jpg', cat: 'interior', caption: 'King Canopy Bedroom with Crisp Linens & Mosquito Net' },
-  { src: '/images/fb/f03.jpg', cat: 'interior', caption: 'Air-Conditioned Master Suite with Warm Coastal Finishes' },
-  { src: '/images/booking/b04.jpg', cat: 'interior', caption: 'Bright Living & Dining Area with Garden Views' },
-  { src: '/images/booking/b05.jpg', cat: 'interior', caption: 'Warm Wood Kitchen Counter & Bar Seating' },
-  { src: '/images/booking/b07.jpg', cat: 'bath', caption: 'Private Modern Bathroom with Shower & Toiletries' },
-  { src: '/images/booking/b08.jpg', cat: 'bath', caption: 'Natural Wood Vanity Sink & Polished Plaster Mirror' },
-  { src: '/images/fb/f01.jpg', cat: 'exterior', caption: 'Happy International Guests Enjoying Their Tangalle Holiday' },
+  { src: '/images/new-jpg/IMG_4973.jpg', cat: 'exterior', caption: 'Garden walkway leading to the pool' },
+  { src: '/images/new-jpg/IMG_4950.jpg', cat: 'exterior', caption: 'Shaded front veranda' },
+  { src: '/images/new-jpg/IMG_4945.jpg', cat: 'exterior', caption: 'Patio seating under the red umbrella' },
+  { src: '/images/new-jpg/IMG_4941.jpg', cat: 'exterior', caption: 'Outdoor dining table on the lawn' },
+  { src: '/images/new-jpg/IMG_4948.jpg', cat: 'exterior', caption: 'Private gate and stone path' },
+  { src: '/images/new-jpg/IMG_4951.jpg', cat: 'exterior', caption: 'Lush green lawn and garden loungers' },
+  { src: '/images/new-jpg/IMG_4952.jpg', cat: 'exterior', caption: 'View from the veranda across the pool' },
+  { src: '/images/new-jpg/IMG_4977.jpg', cat: 'exterior', caption: 'Shaded wooden picnic table in the garden' },
+  { src: '/images/booking/b04.jpg', cat: 'exterior', caption: 'Warm evening lights on the stone terrace' },
+  { src: '/images/booking/b06.jpg', cat: 'exterior', caption: 'Illuminated villa facade at dusk' },
+  { src: '/images/fb/f01.jpg', cat: 'exterior', caption: 'Morning breakfast in the garden' },
+  { src: '/images/new-jpg/IMG_4940.jpg', cat: 'pool', caption: 'Pool waterfall and tropical plants' },
+  { src: '/images/new-jpg/IMG_4942.jpg', cat: 'pool', caption: 'Curved pool steps and loungers' },
+  { src: '/images/new-jpg/IMG_4944.jpg', cat: 'pool', caption: 'Poolside corner with elephant ear palms' },
+  { src: '/images/new-jpg/IMG_4975.jpg', cat: 'pool', caption: 'Clear blue pool water and cascade' },
+  { src: '/images/new-jpg/IMG_4976.jpg', cat: 'pool', caption: 'White sunbed in the afternoon sun' },
+  { src: '/images/new-jpg/IMG_4978.jpg', cat: 'pool', caption: 'Sun loungers on the pool deck' },
+  { src: '/images/new-jpg/IMG_4981.jpg', cat: 'pool', caption: 'Private pool facing both villa wings' },
+  { src: '/images/new-jpg/IMG_4982.jpg', cat: 'pool', caption: 'Waterfall feature by the patio' },
+  { src: '/images/fb/f02.jpg', cat: 'pool', caption: 'Calm morning reflections on the pool' },
+  { src: '/images/fb/f03.jpg', cat: 'pool', caption: 'Curved pool edge and garden wall' },
+  { src: '/images/new-jpg/IMG_4969.jpg', cat: 'interior', caption: 'King bedroom with mosquito net' },
+  { src: '/images/new-jpg/IMG_4960.jpg', cat: 'interior', caption: 'Second king suite with warm lighting' },
+  { src: '/images/new-jpg/IMG_4962.jpg', cat: 'interior', caption: 'Fresh linens and woven jute rug' },
+  { src: '/images/new-jpg/IMG_4956.jpg', cat: 'interior', caption: 'Kitchen counter, bar stools, and washer' },
+  { src: '/images/new-jpg/IMG_4971.jpg', cat: 'interior', caption: 'Dining nook with woven pendant lamps' },
+  { src: '/images/new-jpg/IMG_4964.jpg', cat: 'interior', caption: 'Equipped kitchenette and tableware' },
+  { src: '/images/new-jpg/IMG_4954.jpg', cat: 'interior', caption: 'Warm wood counter and gas stove' },
+  { src: '/images/new-jpg/IMG_4955.jpg', cat: 'interior', caption: 'Clay water filter and floral corner' },
+  { src: '/images/new-jpg/IMG_4959.jpg', cat: 'interior', caption: 'Rattan seating corner' },
+  { src: '/images/new-jpg/IMG_4970.jpg', cat: 'interior', caption: 'Handcrafted brass bedside lamp' },
+  { src: '/images/new-jpg/IMG_4965.jpg', cat: 'bath', caption: 'Teak wood vanity and mirror' },
+  { src: '/images/new-jpg/IMG_4968.jpg', cat: 'bath', caption: 'Rain shower with bamboo window blind' },
+  { src: '/images/new-jpg/IMG_4979.jpg', cat: 'bath', caption: 'Outdoor poolside shower' },
 ];
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
-    q: 'What is included in the LKR 30,000 nightly rate?',
-    a: 'Our direct rate of LKR 30,000 per night for up to 4 guests covers the entire 1,620 m² ground-floor villa: 2 air-conditioned king bedrooms, 2 private bathrooms, 2 fully equipped kitchens, 2 washing machines, free Wi-Fi, private pool access, and complimentary breakfast.',
+    q: 'What is included in LKR 30,000 per night?',
+    a: 'The entire villa for up to 4 guests: 2 AC king bedrooms, 2 bathrooms, 2 kitchens, 2 washing machines, free WiFi, private pool, parking, and free breakfast.',
   },
   {
-    q: 'How close is Mandodari Twin Villa to the beaches?',
-    a: 'We are located on Kadurupokuna Road in Goyambokka—just 350m–650m from Goyambokka Beach, 600m from Red Beach, and 1 km from both Silent Beach and Tangalle Town.',
+    q: 'How far are the beaches?',
+    a: 'Goyambokka Beach is 350 m away, Red Beach is 600 m away, and Silent Beach is 1 km away.',
   },
   {
-    q: 'What are the check-in and check-out times?',
-    a: 'Check-in is from 2:00 PM to 11:30 PM (please let us know your arrival time in advance), and check-out is from 10:00 AM to 11:00 AM.',
+    q: 'What are check in and check out times?',
+    a: 'Check in is from 2:00 PM to 11:30 PM. Check out is from 10:00 AM to 11:00 AM.',
   },
   {
-    q: 'Are children, pets, or parties allowed at the villa?',
-    a: 'Children of all ages are warmly welcome (guests 18+ are charged as adults; cribs are subject to availability). To preserve a peaceful coastal atmosphere, pets and parties/events are not permitted, and rooms are non-smoking.',
+    q: 'Are children, pets, or parties allowed?',
+    a: 'Children of all ages are welcome. To keep the villa peaceful, pets, smoking indoors, and parties are not allowed.',
   },
   {
-    q: 'What payment methods are accepted and how do I book?',
-    a: 'You can reserve directly via WhatsApp (+94 71 153 9315), Facebook Messenger, or Booking.com. The property accepts Visa, Mastercard, and Cash.',
+    q: 'How can I book and pay?',
+    a: 'Message us on WhatsApp (+94 71 153 9315) or book on Booking.com. We accept Visa, Mastercard, and cash.',
   },
   {
-    q: 'Is parking available on site?',
-    a: 'Yes, free private parking is available on site with no prior reservation required.',
+    q: 'Is parking available?',
+    a: 'Yes, free private parking is available inside the property.',
   },
 ];
