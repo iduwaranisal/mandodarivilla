@@ -184,11 +184,11 @@ function SingleRangeCalendar({
           <button
             type="button"
             onClick={onResetDates}
-            title="Reset to earliest available dates"
+            title="Jump to today and reset dates"
             className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-sand-light/80 hover:border-coastal-gold hover:text-coastal-gold transition-colors cursor-pointer"
           >
             <RotateCcw size={12} />
-            Reset
+            Today
           </button>
           <button
             type="button"
@@ -228,6 +228,7 @@ function SingleRangeCalendar({
         ))}
         {days.map((day) => {
           const cellISO = makeISODate(viewYear, viewMonth, day);
+          const isToday = cellISO === todayISO;
           const isPast = cellISO < todayISO;
           const nightState = getNightAvailability(cellISO, unitLockSets, inventoryMode);
           const isBookedNight = nightState === 'booked';
@@ -313,9 +314,14 @@ function SingleRangeCalendar({
                   : disabled
                   ? 'cursor-not-allowed'
                   : 'cursor-pointer'
-              } ${stateClass}`}
+              } ${isToday && !isCheckInDay && !isCheckOutDay ? 'ring-2 ring-coastal-gold/85 ring-offset-1 ring-offset-ocean-deep' : ''} ${stateClass}`}
             >
               <span>{day}</span>
+              {isToday && !isCheckInDay && !isCheckOutDay && !isValidCheckoutBoundary && (
+                <span className="text-[7.5px] font-bold uppercase tracking-wider leading-none text-coastal-gold">
+                  TODAY
+                </span>
+              )}
               {isCheckInDay && (
                 <span className="text-[8px] font-bold uppercase tracking-wider leading-none opacity-90">
                   IN
@@ -331,7 +337,7 @@ function SingleRangeCalendar({
                   OUT
                 </span>
               )}
-              {isOneRoomLeft && !isCheckInDay && !isCheckOutDay && !isValidCheckoutBoundary && (
+              {isOneRoomLeft && !isToday && !isCheckInDay && !isCheckOutDay && !isValidCheckoutBoundary && (
                 <span className="text-[8px] font-bold leading-none text-amber-300">
                   1 left
                 </span>
@@ -413,10 +419,10 @@ export default function BookingClient({
   const [checkOutISO, setCheckOutISO] = useState<string | null>(initialRange.checkOut);
   const [selectionStep, setSelectionStep] = useState<'checkin' | 'checkout'>('checkin');
 
-  const initInParts = initialRange.checkIn.split('-').map(Number);
+  const [todayY, todayM] = todayISO.split('-').map(Number);
   const [calendarView, setCalendarView] = useState({
-    year: initInParts[0],
-    month: initInParts[1] - 1,
+    year: todayY,
+    month: todayM - 1,
   });
 
   // Guest Reservation Form State
@@ -472,8 +478,6 @@ export default function BookingClient({
       setCheckInISO(nextClean.checkIn);
       setCheckOutISO(nextClean.checkOut);
       setSelectionStep('checkin');
-      const [y, m] = nextClean.checkIn.split('-').map(Number);
-      setCalendarView({ year: y, month: m - 1 });
     }
   };
 
@@ -517,8 +521,7 @@ export default function BookingClient({
     setCheckInISO(clean.checkIn);
     setCheckOutISO(clean.checkOut);
     setSelectionStep('checkin');
-    const [y, m] = clean.checkIn.split('-').map(Number);
-    setCalendarView({ year: y, month: m - 1 });
+    setCalendarView({ year: todayY, month: todayM - 1 });
     setErrorMsg(null);
   };
 
@@ -699,8 +702,7 @@ export default function BookingClient({
               setCheckInISO(nextClean.checkIn);
               setCheckOutISO(nextClean.checkOut);
               setSelectionStep('checkin');
-              const [y, m] = nextClean.checkIn.split('-').map(Number);
-              setCalendarView({ year: y, month: m - 1 });
+              setCalendarView({ year: todayY, month: todayM - 1 });
               setSpecialRequests('');
               setConfirmedBooking(null);
             }}
