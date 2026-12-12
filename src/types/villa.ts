@@ -4,6 +4,31 @@ export type InventoryMode = 'entire_villa' | 'single_wing';
 
 export type BlockScope = 'entire_villa' | 'wing_a' | 'wing_b';
 
+export type ExternalChannel = 'booking_com' | 'airbnb';
+
+export interface IcalFeedSyncStatus {
+  lastAttemptAt?: string;
+  lastSuccessAt?: string;
+  eventsFound: number;
+  nightsBlocked: number;
+  conflicts: string[];
+  lastError?: string;
+}
+
+export interface ChannelSyncConfig {
+  bookingComIcalUrl: string;
+  bookingComEnabled: boolean;
+  airbnbIcalUrl: string;
+  airbnbEnabled: boolean;
+  autoSyncIntervalMinutes: number;
+  exportToken: string;
+  lastSyncAt?: string;
+  status: {
+    booking_com: IcalFeedSyncStatus;
+    airbnb: IcalFeedSyncStatus;
+  };
+}
+
 export type GalleryCategory = 'exterior' | 'pool' | 'interior' | 'bath';
 
 export type BookingStatus =
@@ -292,6 +317,8 @@ export interface DateBlockDoc {
   blockType: 'maintenance' | 'owner_use' | 'ota_sync' | 'other';
   scope: BlockScope;
   assignedUnits: VillaUnitKey[];
+  externalSource?: ExternalChannel;
+  externalUid?: string;
   notes: string;
   createdAt: string;
 }

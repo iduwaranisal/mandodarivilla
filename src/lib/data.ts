@@ -11,13 +11,16 @@ import {
   inferInventoryMode,
   unitsForBlockScope,
 } from '@/lib/booking-engine';
+import { getChannelSyncConfig, syncIcalFeedsIfStale } from '@/lib/ical-sync';
 import type {
   BlockScope,
   BookingDoc,
   BookingSource,
   BookingStatus,
+  ChannelSyncConfig,
   DashboardStats,
   DateBlockDoc,
+  ExternalChannel,
   FaqItemDoc,
   GalleryCategory,
   GalleryPhotoDoc,
@@ -153,6 +156,11 @@ function mapDateBlock(doc: Record<string, unknown>): DateBlockDoc {
     assignedUnits: Array.isArray(doc.assignedUnits)
       ? (doc.assignedUnits as VillaUnitKey[])
       : unitsForBlockScope(scope),
+    externalSource:
+      doc.externalSource === 'booking_com' || doc.externalSource === 'airbnb'
+        ? (doc.externalSource as ExternalChannel)
+        : undefined,
+    externalUid: doc.externalUid ? String(doc.externalUid) : undefined,
     notes: String(doc.notes ?? ''),
     createdAt: String(doc.createdAt ?? ''),
   };
@@ -254,6 +262,8 @@ export async function getBookingPageSSRData(): Promise<{
   todayISO: string;
 }> {
   const todayISO = todaySriLankaISO();
+  // Fire non-blocking background OTA iCal sync if stale (0ms overhead when fresh!)
+  void syncIcalFeedsIfStale(false);
   const [site, unitLocks] = await Promise.all([
     getPublicSiteData(),
     getUnitLocksFrom(todayISO),
@@ -379,13 +389,15 @@ export async function getAdminCalendarPageData(): Promise<{
   packages: VillaPackageDoc[];
   seasonalRates: SeasonalRateDoc[];
   settings: SiteSettings;
+  channelSync: ChannelSyncConfig;
   todayISO: string;
 }> {
   const db = await getDb();
   const todayISO = todaySriLankaISO();
   const fromISO = addDaysISO(todayISO, -45);
+  void syncIcalFeedsIfStale(false);
 
-  const [lockedDetails, bookingsRaw, blocksRaw, pkgDocs, seasonalDocs, settingsDoc] =
+  const [lockedDetails, bookingsRaw, blocksRaw, pkgDocs, seasonalDocs, settingsDoc, channelSync] =
     await Promise.all([
       getLockedDateDetails(fromISO),
       db
@@ -397,6 +409,7 @@ export async function getAdminCalendarPageData(): Promise<{
       db.collection('packages').find({}).sort({ sortOrder: 1 }).toArray(),
       db.collection('seasonal_rates').find({}).sort({ startDate: 1 }).toArray(),
       db.collection<{ _id: string }>('site_settings').findOne({ _id: 'main' }),
+      getChannelSyncConfig(),
     ]);
 
   return {
@@ -406,6 +419,7 @@ export async function getAdminCalendarPageData(): Promise<{
     packages: pkgDocs.map((d) => mapPackage(d as Record<string, unknown>)),
     seasonalRates: seasonalDocs.map((d) => mapSeasonalRate(d as Record<string, unknown>)),
     settings: mergeSettings(settingsDoc as Record<string, unknown> | null),
+    channelSync,
     todayISO,
   };
 }

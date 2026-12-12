@@ -3,6 +3,7 @@ import dns from 'dns';
 import type { LookupAddress, LookupAllOptions, LookupOneOptions } from 'dns';
 import { Db, MongoClient } from 'mongodb';
 import {
+  DEFAULT_CHANNEL_SYNC,
   DEFAULT_FAQS,
   DEFAULT_GALLERY,
   DEFAULT_PACKAGES,
@@ -204,6 +205,7 @@ async function initializeDatabase(db: Db): Promise<void> {
     ]),
     db.collection('date_blocks').createIndexes([
       { key: { startDate: 1, endDate: 1 }, name: 'idx_block_dates' },
+      { key: { externalSource: 1, externalUid: 1 }, name: 'idx_block_external' },
     ]),
     db.collection('packages').createIndexes([
       { key: { slug: 1 }, name: 'uniq_package_slug', unique: true },
@@ -226,6 +228,7 @@ async function initializeDatabase(db: Db): Promise<void> {
   // 2. Seed initial data idempotently if missing
   const settingsCol = db.collection<{ _id: string; [key: string]: unknown }>('site_settings');
   const contentCol = db.collection<{ _id: string; [key: string]: unknown }>('site_content');
+  const channelCol = db.collection<{ _id: string; [key: string]: unknown }>('channel_sync');
   const countersCol = db.collection<{ _id: string; seq: number }>('counters');
 
   await Promise.all([
@@ -237,6 +240,11 @@ async function initializeDatabase(db: Db): Promise<void> {
     contentCol.updateOne(
       { _id: 'main' },
       { $setOnInsert: { ...DEFAULT_SITE_CONTENT, updatedAt: new Date().toISOString() } },
+      { upsert: true }
+    ),
+    channelCol.updateOne(
+      { _id: 'main' },
+      { $setOnInsert: { ...DEFAULT_CHANNEL_SYNC, updatedAt: new Date().toISOString() } },
       { upsert: true }
     ),
     countersCol.updateOne(

@@ -13,9 +13,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import { createDateBlockAction, deleteDateBlockAction } from '@/actions/booking';
+import ChannelSyncPanel from '@/components/admin/ChannelSyncPanel';
 import { formatUnitsBadge } from '@/lib/availability';
 import { addDaysISO, formatDisplayDate } from '@/lib/dates';
-import type { BlockScope, BookingDoc, DateBlockDoc, LockedDateInfo } from '@/types/villa';
+import type {
+  BlockScope,
+  BookingDoc,
+  ChannelSyncConfig,
+  DateBlockDoc,
+  LockedDateInfo,
+} from '@/types/villa';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -30,6 +37,7 @@ interface CalendarManagerClientProps {
   lockedDetails: LockedDateInfo[];
   bookings: BookingDoc[];
   dateBlocks: DateBlockDoc[];
+  channelSync: ChannelSyncConfig;
   todayISO: string;
 }
 
@@ -37,6 +45,7 @@ export default function CalendarManagerClient({
   lockedDetails,
   bookings,
   dateBlocks,
+  channelSync,
   todayISO,
 }: CalendarManagerClientProps) {
   const router = useRouter();
@@ -288,6 +297,9 @@ export default function CalendarManagerClient({
           </button>
         </div>
       </div>
+
+      {/* 2-Way Booking.com & Airbnb iCal Channel Sync */}
+      <ChannelSyncPanel initialConfig={channelSync} />
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-sand-light/80">
@@ -568,7 +580,19 @@ export default function CalendarManagerClient({
                 className="flex items-center justify-between gap-3 rounded-2xl border border-rose-400/25 bg-rose-500/10 p-4"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-white text-sm truncate">{bl.reason}</div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-semibold text-white text-sm truncate">{bl.reason}</span>
+                    {bl.externalSource === 'booking_com' && (
+                      <span className="rounded-full bg-sky-500/20 border border-sky-400/35 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                        Booking.com iCal
+                      </span>
+                    )}
+                    {bl.externalSource === 'airbnb' && (
+                      <span className="rounded-full bg-rose-500/25 border border-rose-400/45 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                        Airbnb iCal
+                      </span>
+                    )}
+                  </div>
                   <div className="text-xs text-rose-200 mt-0.5">
                     {bl.startDate} &rarr; {bl.endDate} ({bl.nights}n)
                   </div>

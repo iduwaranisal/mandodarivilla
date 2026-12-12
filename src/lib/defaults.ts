@@ -1,10 +1,26 @@
 import type {
+  ChannelSyncConfig,
   FaqItemDoc,
   GalleryPhotoDoc,
   SiteContent,
   SiteSettings,
   VillaPackageDoc,
 } from '@/types/villa';
+
+export const DEFAULT_CHANNEL_SYNC: ChannelSyncConfig = {
+  bookingComIcalUrl:
+    'https://ical.booking.com/v1/export?t=2c76729c-5338-4829-92a9-7cb1b4d3e7c7',
+  bookingComEnabled: true,
+  airbnbIcalUrl:
+    'https://www.airbnb.com/calendar/ical/t/82b67b3d8702488fa515fbc43a67008a.ics',
+  airbnbEnabled: true,
+  autoSyncIntervalMinutes: 10,
+  exportToken: 'mtv_ical_9e4c7a2b8f1d6e3a5c0b9d4f',
+  status: {
+    booking_com: { eventsFound: 0, nightsBlocked: 0, conflicts: [] },
+    airbnb: { eventsFound: 0, nightsBlocked: 0, conflicts: [] },
+  },
+};
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   name: 'Mandodari Twin Villa',
