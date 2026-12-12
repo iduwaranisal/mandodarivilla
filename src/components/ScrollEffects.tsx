@@ -11,6 +11,7 @@ export default function ScrollEffects() {
   const isBooking = pathname === '/booking';
   const [progress, setProgress] = useState(0);
   const [showFloating, setShowFloating] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
 
   useEffect(() => {
     if (isAdmin) return;
@@ -89,6 +90,25 @@ export default function ScrollEffects() {
     };
   }, [pathname, isAdmin]);
 
+  useEffect(() => {
+    if (isAdmin) return;
+    const footerEl = document.getElementById('site-footer');
+    if (!footerEl) return;
+
+    const footerObserver = new IntersectionObserver(
+      (entries) => {
+        setFooterInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+
+    footerObserver.observe(footerEl);
+    return () => {
+      footerObserver.disconnect();
+      setFooterInView(false);
+    };
+  }, [pathname, isAdmin]);
+
   if (isAdmin) return null;
 
   return (
@@ -105,7 +125,7 @@ export default function ScrollEffects() {
             ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
             : 'bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6'
         } ${
-          showFloating
+          showFloating && !footerInView
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-5 pointer-events-none'
         }`}

@@ -7,7 +7,7 @@ interface FooterProps {
 
 export default function Footer({ settings }: FooterProps) {
   return (
-    <footer className="border-t border-white/10 bg-[#0b1520] pt-14 pb-8 sm:pt-16">
+    <footer id="site-footer" className="border-t border-white/10 bg-[#0b1520] pt-14 pb-8 sm:pt-16">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] mb-12">
           <div>
@@ -96,8 +96,19 @@ export default function Footer({ settings }: FooterProps) {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/10 pt-6 text-xs sm:text-sm text-sand-light/60">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-white/10 pt-6 text-xs sm:text-sm text-sand-light/60">
           <span>{settings.footerCopyright}</span>
+          <span>
+            Developed by{' '}
+            <a
+              href="https://raveliant.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-coastal-gold hover:text-terracotta transition-colors"
+            >
+              raveliant.com
+            </a>
+          </span>
         </div>
       </div>
     </footer>

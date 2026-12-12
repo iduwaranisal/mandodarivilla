@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -437,6 +437,18 @@ export default function BookingClient({
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<BookingDoc | null>(null);
+  const [footerInView, setFooterInView] = useState(false);
+
+  useEffect(() => {
+    const footerEl = document.getElementById('site-footer');
+    if (!footerEl) return;
+    const obs = new IntersectionObserver(
+      (entries) => setFooterInView(Boolean(entries[0]?.isIntersecting)),
+      { threshold: 0.05 }
+    );
+    obs.observe(footerEl);
+    return () => obs.disconnect();
+  }, []);
 
   const activeInventoryMode: InventoryMode = selectedPkg?.inventoryMode ?? 'entire_villa';
 
@@ -1105,8 +1117,14 @@ export default function BookingClient({
         </div>
       </aside>
 
-      {/* Sticky Mobile Bottom Booking Bar */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#0b1520]/96 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.45)]">
+      {/* Sticky Mobile Bottom Booking Bar — hides smoothly when footer enters view */}
+      <div
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#0b1520]/96 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.45)] transition-all duration-300 ${
+          footerInView
+            ? 'translate-y-full opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100 pointer-events-auto'
+        }`}
+      >
         <div className="mx-auto max-w-[1240px] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] text-sand-light/70 truncate">
