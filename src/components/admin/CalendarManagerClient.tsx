@@ -13,13 +13,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { createDateBlockAction, deleteDateBlockAction } from '@/actions/booking';
-import ChannelSyncPanel from '@/components/admin/ChannelSyncPanel';
 import { formatUnitsBadge } from '@/lib/availability';
 import { addDaysISO, formatDisplayDate } from '@/lib/dates';
 import type {
   BlockScope,
   BookingDoc,
-  ChannelSyncConfig,
   DateBlockDoc,
   LockedDateInfo,
 } from '@/types/villa';
@@ -37,7 +35,6 @@ interface CalendarManagerClientProps {
   lockedDetails: LockedDateInfo[];
   bookings: BookingDoc[];
   dateBlocks: DateBlockDoc[];
-  channelSync: ChannelSyncConfig;
   todayISO: string;
 }
 
@@ -45,7 +42,6 @@ export default function CalendarManagerClient({
   lockedDetails,
   bookings,
   dateBlocks,
-  channelSync,
   todayISO,
 }: CalendarManagerClientProps) {
   const router = useRouter();
@@ -262,14 +258,7 @@ export default function CalendarManagerClient({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-coastal-gold">
-            2-Room Live Night-Lock Matrix (Room 1 + Room 2)
-          </span>
-          <h1 className="font-serif text-3xl font-semibold text-white mt-1">
-            Availability Calendar &amp; Date Blocks
-          </h1>
-        </div>
+        <h1 className="font-serif text-3xl font-semibold text-white">Calendar &amp; Blocks</h1>
 
         <div className="flex items-center gap-2">
           <button
@@ -297,9 +286,6 @@ export default function CalendarManagerClient({
           </button>
         </div>
       </div>
-
-      {/* 2-Way Booking.com & Airbnb iCal Channel Sync */}
-      <ChannelSyncPanel initialConfig={channelSync} />
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-sand-light/80">
@@ -451,13 +437,8 @@ export default function CalendarManagerClient({
         >
           <div className="flex items-center gap-2">
             <Lock size={18} className="text-coastal-gold" />
-            <h3 className="font-serif text-xl font-semibold text-white">
-              Block Dates (Full Villa or Single Room)
-            </h3>
+            <h3 className="font-serif text-xl font-semibold text-white">Block Dates</h3>
           </div>
-          <p className="text-xs text-sand-light/65">
-            Block the entire villa (both rooms) or just one room (e.g. AC service in Room 1 while Room 2 stays open).
-          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

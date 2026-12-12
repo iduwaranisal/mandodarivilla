@@ -11,7 +11,6 @@ export default async function AdminCalendarPage() {
       lockedDetails={data.lockedDetails}
       bookings={data.bookings}
       dateBlocks={data.dateBlocks}
-      channelSync={data.channelSync}
       todayISO={data.todayISO}
     />
   );

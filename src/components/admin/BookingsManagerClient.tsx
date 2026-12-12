@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
   AlertTriangle,
   CalendarPlus,
@@ -10,7 +9,6 @@ import {
   Edit3,
   ExternalLink,
   MessageCircle,
-  RefreshCw,
   Search,
   Trash2,
   X,
@@ -53,21 +51,21 @@ interface BookingsManagerClientProps {
   openNewByDefault?: boolean;
 }
 
-function sourceBadgeMeta(source: BookingSource, isOtaSynced?: boolean): { label: string; cls: string } {
+function sourceBadgeMeta(source: BookingSource): { label: string; cls: string } {
   switch (source) {
     case 'website':
       return {
-        label: 'Website Direct',
+        label: 'Website',
         cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
       };
     case 'booking_com':
       return {
-        label: isOtaSynced ? 'Booking.com • iCal' : 'Booking.com',
+        label: 'Booking.com',
         cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
       };
     case 'airbnb':
       return {
-        label: isOtaSynced ? 'Airbnb • iCal' : 'Airbnb',
+        label: 'Airbnb',
         cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
       };
     case 'whatsapp':
@@ -77,7 +75,7 @@ function sourceBadgeMeta(source: BookingSource, isOtaSynced?: boolean): { label:
       };
     case 'manual':
       return {
-        label: 'Manual / Walk-in',
+        label: 'Manual',
         cls: 'bg-amber-500/15 text-amber-200 border-amber-400/35',
       };
     default:
@@ -190,21 +188,14 @@ export default function BookingsManagerClient({
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-coastal-gold">
-            Reservations &amp; Manual Bookings
-          </span>
-          <h1 className="font-serif text-3xl font-semibold text-white mt-1">
-            Bookings Management
-          </h1>
-        </div>
+        <h1 className="font-serif text-3xl font-semibold text-white">Bookings</h1>
         <button
           type="button"
           onClick={() => setShowNewModal(true)}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-terracotta/25 hover:-translate-y-0.5 transition-all cursor-pointer"
         >
           <CalendarPlus size={16} />
-          Add Manual Booking
+          Add Booking
         </button>
       </div>
 
@@ -226,8 +217,8 @@ export default function BookingsManagerClient({
         <div className="flex sm:flex-wrap gap-2 w-max sm:w-auto">
           {(
             [
-              { id: 'all', label: `All Bookings (${sourceCounts.all})` },
-              { id: 'website', label: `Website Direct (${sourceCounts.website})` },
+              { id: 'all', label: `All (${sourceCounts.all})` },
+              { id: 'website', label: `Website (${sourceCounts.website})` },
               { id: 'airbnb', label: `Airbnb (${sourceCounts.airbnb})` },
               { id: 'booking_com', label: `Booking.com (${sourceCounts.booking_com})` },
               { id: 'manual', label: `Manual (${sourceCounts.manual})` },
@@ -302,7 +293,7 @@ export default function BookingsManagerClient({
             {/* Mobile Card List (< 768px) */}
             <div className="md:hidden divide-y divide-white/10">
               {filteredBookings.map((b) => {
-                const srcMeta = sourceBadgeMeta(b.source, b.isOtaSynced);
+                const srcMeta = sourceBadgeMeta(b.source);
                 const cleanPhone = !b.isOtaSynced ? b.guestPhone.replace(/[^\d+]/g, '') : '';
                 const waLink = cleanPhone
                   ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(
@@ -321,7 +312,7 @@ export default function BookingsManagerClient({
                           <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${srcMeta.cls}`}>
                             {srcMeta.label}
                           </span>
-                          <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
+                          <span className="rounded-full bg-white/8 px-2 py-0.5 text-[10px] font-semibold text-sand-light/85">
                             {formatUnitsBadge(b.assignedUnits)}
                           </span>
                         </div>
@@ -334,14 +325,16 @@ export default function BookingsManagerClient({
                       <div className="text-right shrink-0">
                         <div className="font-semibold text-coastal-gold text-sm">
                           {b.isOtaSynced
-                            ? 'OTA Managed'
+                            ? '—'
                             : b.totalAmount !== null
                             ? `${b.currency} ${b.totalAmount.toLocaleString()}`
                             : 'Quote'}
                         </div>
-                        <div className="text-[11px] text-sand-light/60 capitalize">
-                          {b.isOtaSynced ? 'Auto-Synced' : b.paymentStatus}
-                        </div>
+                        {!b.isOtaSynced && (
+                          <div className="text-[11px] text-sand-light/60 capitalize">
+                            {b.paymentStatus}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -356,28 +349,19 @@ export default function BookingsManagerClient({
 
                     {b.isOtaSynced ? (
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase text-emerald-300">
-                          <RefreshCw size={11} />
-                          Synced • Dates Locked
+                        <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase text-emerald-300">
+                          Confirmed
                         </span>
-                        <div className="flex items-center gap-2">
-                          {b.externalUrl && (
-                            <a
-                              href={b.externalUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white"
-                            >
-                              Details <ExternalLink size={12} />
-                            </a>
-                          )}
-                          <Link
-                            href="/admin/calendar"
-                            className="inline-flex items-center gap-1 rounded-xl border border-coastal-gold/30 bg-coastal-gold/10 px-3 py-1.5 text-xs font-semibold text-coastal-gold"
+                        {b.externalUrl && (
+                          <a
+                            href={b.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white"
                           >
-                            Calendar
-                          </Link>
-                        </div>
+                            View <ExternalLink size={12} />
+                          </a>
+                        )}
                       </div>
                     ) : (
                       <div className="flex items-center justify-between gap-2">
@@ -441,14 +425,14 @@ export default function BookingsManagerClient({
                     <th className="px-4 py-3.5">Ref &amp; Channel</th>
                     <th className="px-4 py-3.5">Guest</th>
                     <th className="px-4 py-3.5">Stay &amp; Room</th>
-                    <th className="px-4 py-3.5">Payment</th>
+                    <th className="px-4 py-3.5">Total</th>
                     <th className="px-4 py-3.5">Status</th>
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {filteredBookings.map((b) => {
-                    const srcMeta = sourceBadgeMeta(b.source, b.isOtaSynced);
+                    const srcMeta = sourceBadgeMeta(b.source);
                     const cleanPhone = !b.isOtaSynced ? b.guestPhone.replace(/[^\d+]/g, '') : '';
                     const waLink = cleanPhone
                       ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(
@@ -468,49 +452,41 @@ export default function BookingsManagerClient({
                         <td className="px-4 py-3.5">
                           <div className="font-semibold text-white">{b.guestName}</div>
                           <div className="text-xs text-sand-light/65">{b.guestPhone}</div>
-                          {b.guestEmail && (
-                            <div className="text-[11px] text-sand-light/50">{b.guestEmail}</div>
-                          )}
                         </td>
 
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-white">{b.packageName}</span>
-                            <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
+                            <span className="rounded-full bg-white/8 px-2 py-0.5 text-[10px] font-semibold text-sand-light/85">
                               {formatUnitsBadge(b.assignedUnits)}
                             </span>
                           </div>
                           <div className="text-xs text-sand-light/75 mt-0.5">
-                            {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)}
-                          </div>
-                          <div className="text-[11px] text-sand-light/55">
-                            {b.nights} night(s)
-                            {!b.isOtaSynced ? ` • ${b.adults}A${b.children > 0 ? ` + ${b.children}C` : ''}` : ' • Auto-Synced'}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <div className="font-semibold text-coastal-gold">
-                            {b.isOtaSynced
-                              ? 'OTA Managed'
-                              : b.totalAmount !== null
-                              ? `${b.currency} ${b.totalAmount.toLocaleString()}`
-                              : 'Quote'}
-                          </div>
-                          <div className="text-[11px] text-sand-light/65 capitalize">
-                            {b.isOtaSynced
-                              ? b.source === 'airbnb'
-                                ? 'Airbnb Payout'
-                                : 'Booking.com Payout'
-                              : `${b.paymentStatus}${b.advancePaid > 0 ? ` (Adv: ${b.advancePaid.toLocaleString()})` : ''}`}
+                            {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)} ({b.nights}n)
                           </div>
                         </td>
 
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           {b.isOtaSynced ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                              <RefreshCw size={11} />
-                              Synced • Locked
+                            <span className="text-xs text-sand-light/50">—</span>
+                          ) : (
+                            <>
+                              <div className="font-semibold text-coastal-gold">
+                                {b.totalAmount !== null
+                                  ? `${b.currency} ${b.totalAmount.toLocaleString()}`
+                                  : 'Quote'}
+                              </div>
+                              <div className="text-[11px] text-sand-light/65 capitalize">
+                                {b.paymentStatus}
+                              </div>
+                            </>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          {b.isOtaSynced ? (
+                            <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                              Confirmed
                             </span>
                           ) : (
                             <select
@@ -525,32 +501,25 @@ export default function BookingsManagerClient({
                               <option value="confirmed">Confirmed</option>
                               <option value="checked_in">Checked In</option>
                               <option value="checked_out">Checked Out</option>
-                              <option value="cancelled">Cancelled (Release Dates)</option>
+                              <option value="cancelled">Cancelled</option>
                             </select>
                           )}
                         </td>
 
                         <td className="px-4 py-3.5 whitespace-nowrap text-right">
                           {b.isOtaSynced ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              {b.externalUrl && (
-                                <a
-                                  href={b.externalUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  title="Open on OTA"
-                                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-sand-light hover:border-coastal-gold hover:text-coastal-gold"
-                                >
-                                  Open <ExternalLink size={12} />
-                                </a>
-                              )}
-                              <Link
-                                href="/admin/calendar"
-                                className="inline-flex items-center gap-1 rounded-lg border border-coastal-gold/30 bg-coastal-gold/10 px-2.5 py-1.5 text-xs font-semibold text-coastal-gold hover:bg-terracotta hover:text-white"
+                            b.externalUrl ? (
+                              <a
+                                href={b.externalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-sand-light hover:border-coastal-gold hover:text-coastal-gold"
                               >
-                                Sync
-                              </Link>
-                            </div>
+                                View <ExternalLink size={12} />
+                              </a>
+                            ) : (
+                              <span className="text-xs text-sand-light/40">—</span>
+                            )
                           ) : (
                             <div className="inline-flex items-center gap-1.5">
                               {waLink && (
@@ -558,7 +527,7 @@ export default function BookingsManagerClient({
                                   href={waLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  title="Message Guest on WhatsApp"
+                                  title="WhatsApp"
                                   className="grid h-8 w-8 place-items-center rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
                                 >
                                   <MessageCircle size={14} />
@@ -566,7 +535,7 @@ export default function BookingsManagerClient({
                               )}
                               <button
                                 type="button"
-                                title="Edit / Reschedule"
+                                title="Edit"
                                 onClick={() => setEditingBooking(b)}
                                 className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/5 text-sand-light hover:border-coastal-gold hover:text-coastal-gold cursor-pointer"
                               >
@@ -574,7 +543,7 @@ export default function BookingsManagerClient({
                               </button>
                               <button
                                 type="button"
-                                title="Delete Booking"
+                                title="Delete"
                                 disabled={isPending}
                                 onClick={() => handleDelete(b)}
                                 className="grid h-8 w-8 place-items-center rounded-lg border border-rose-400/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 cursor-pointer"

@@ -7,21 +7,20 @@ import {
   DollarSign,
   Lock,
   Percent,
-  ShieldCheck,
 } from 'lucide-react';
 import { getAdminDashboardData } from '@/lib/data';
 import { formatDisplayDate } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
-function sourceBadge(source: string, isOtaSynced?: boolean) {
+function sourceBadge(source: string) {
   switch (source) {
     case 'website':
-      return { label: 'Website Direct', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35' };
+      return { label: 'Website', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35' };
     case 'booking_com':
-      return { label: isOtaSynced ? 'Booking.com • iCal' : 'Booking.com', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40' };
+      return { label: 'Booking.com', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40' };
     case 'airbnb':
-      return { label: isOtaSynced ? 'Airbnb • iCal' : 'Airbnb', cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40' };
+      return { label: 'Airbnb', cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40' };
     case 'whatsapp':
       return { label: 'WhatsApp', cls: 'bg-green-500/15 text-green-300 border-green-400/35' };
     case 'manual':
@@ -85,15 +84,9 @@ export default async function AdminDashboardPage() {
     <div className="flex flex-col gap-7">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-coastal-gold mb-1">
-            <ShieldCheck size={14} />
-            Zero-Conflict Villa Operations
-          </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
-            Dashboard Overview
-          </h1>
-        </div>
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
+          Dashboard
+        </h1>
 
         <div className="flex flex-wrap gap-2.5">
           <Link
@@ -101,7 +94,7 @@ export default async function AdminDashboardPage() {
             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-terracotta/25 hover:-translate-y-0.5 transition-all"
           >
             <CalendarPlus size={16} />
-            Add Manual Booking
+            Add Booking
           </Link>
           <Link
             href="/admin/calendar"
@@ -176,8 +169,8 @@ export default async function AdminDashboardPage() {
                       >
                         {b.status.replace('_', ' ')}
                       </span>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${sourceBadge(b.source, b.isOtaSynced).cls}`}>
-                        {sourceBadge(b.source, b.isOtaSynced).label}
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${sourceBadge(b.source).cls}`}>
+                        {sourceBadge(b.source).label}
                       </span>
                     </div>
                     <div className="font-semibold text-white text-sm truncate">
@@ -311,8 +304,8 @@ export default async function AdminDashboardPage() {
                       {b.checkIn} &rarr; {b.checkOut} ({b.nights}n)
                     </td>
                     <td className="py-3 pr-4">
-                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${sourceBadge(b.source, b.isOtaSynced).cls}`}>
-                        {sourceBadge(b.source, b.isOtaSynced).label}
+                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${sourceBadge(b.source).cls}`}>
+                        {sourceBadge(b.source).label}
                       </span>
                     </td>
                     <td className="py-3 pr-4">
