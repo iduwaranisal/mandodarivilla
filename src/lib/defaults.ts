@@ -48,9 +48,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   paymentMethodsText: 'Visa, Mastercard & Cash',
   houseRulesText: 'No smoking • No pets • No parties',
   currency: 'LKR',
-  seoTitle: 'Mandodari Twin Villa | Private Pool Villa in Goyambokka, Tangalle',
+  seoTitle: 'Mandodari Twin Villa | Private Pool Villa in Goyambokka, Tangalle, Sri Lanka',
   seoDescription:
-    'Private 2 bedroom pool villa on Kadurupokuna Road, Goyambokka, Tangalle. AC king suites, two kitchens, lush garden, and a 350 m walk to Goyambokka Beach.',
+    'Book Mandodari Twin Villa in Goyambokka, Tangalle — a private 2-bedroom pool villa just 350m from Goyambokka Beach & near Silent Beach. AC king suites, 2 kitchens, lush garden, and free breakfast.',
   footerCopyright: '© 2026 Mandodari Twin Villa, Goyambokka, Tangalle, Sri Lanka.',
   footerBadges: '',
   minNights: 1,

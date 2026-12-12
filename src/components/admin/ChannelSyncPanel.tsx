@@ -20,7 +20,9 @@ export default function ChannelSyncPanel({ initialConfig }: ChannelSyncPanelProp
   const [isPending, startTransition] = useTransition();
 
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://your-domain.com';
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://www.mandodaritwinvilla.com';
   const exportUrl = `${origin}/api/ical/export?token=${initialConfig.exportToken}`;
 
   const handleSave = (e: React.FormEvent) => {

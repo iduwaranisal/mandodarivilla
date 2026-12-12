@@ -3,13 +3,33 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import BookingClient from '@/components/BookingClient';
 import { getBookingPageSSRData } from '@/lib/data';
+import { buildBookingJsonLd, SITE_NAME, SITE_URL } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Reserve Your Stay | Mandodari Twin Villa, Tangalle',
+  title: 'Book Direct & Live Availability — Tangalle Private Pool Villa',
   description:
-    'Check real-time availability and reserve your private pool villa stay at Mandodari Twin Villa in Goyambokka, Tangalle with instant conflict-free date locking.',
+    'Check real-time room and full-villa availability at Mandodari Twin Villa in Goyambokka, Tangalle, Sri Lanka. Book direct with instant date locking, private pool, and free breakfast.',
+  alternates: {
+    canonical: '/booking',
+  },
+  openGraph: {
+    type: 'website',
+    url: `${SITE_URL}/booking`,
+    siteName: SITE_NAME,
+    title: `Book Direct & Live Availability | ${SITE_NAME}, Tangalle`,
+    description:
+      'Live calendar for Mandodari Twin Villa in Goyambokka, Tangalle. Reserve the Entire Twin Villa or a Private Twin Wing with zero double bookings.',
+    images: [
+      {
+        url: `${SITE_URL}/images/booking/b01.jpg`,
+        width: 1200,
+        height: 630,
+        alt: `${SITE_NAME} Private Pool in Goyambokka, Tangalle`,
+      },
+    ],
+  },
 };
 
 export default async function BookingPage({
@@ -25,9 +45,14 @@ export default async function BookingPage({
   const { settings, content, packages, seasonalRates } = site;
   const initialRoomSlug =
     typeof resolvedSearch.room === 'string' ? resolvedSearch.room : undefined;
+  const bookingJsonLd = buildBookingJsonLd();
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(bookingJsonLd) }}
+      />
       <Header settings={settings} />
 
       <section className="border-b border-white/10 bg-[radial-gradient(circle_at_top_right,rgba(217,119,87,0.22),transparent_55%),linear-gradient(180deg,#0b1520_0%,#101e2b_100%)] pt-28 pb-10 sm:pt-36 sm:pb-12">

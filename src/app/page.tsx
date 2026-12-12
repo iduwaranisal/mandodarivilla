@@ -22,6 +22,7 @@ import Footer from '@/components/Footer';
 import GallerySection from '@/components/GallerySection';
 import FaqSection from '@/components/FaqSection';
 import { getPublicSiteData } from '@/lib/data';
+import { buildHomeJsonLd } from '@/lib/seo';
 import type { AmenityIconKey } from '@/types/villa';
 
 export const dynamic = 'force-dynamic';
@@ -58,12 +59,19 @@ function getAmenityIcon(key: AmenityIconKey) {
 }
 
 export default async function HomePage() {
-  const { settings, content, packages, gallery, faqs } = await getPublicSiteData();
+  const siteData = await getPublicSiteData();
+  const { settings, content, packages, gallery, faqs } = siteData;
   const { hero, chapters, amenitiesSection, suitesSection, gallerySection, destinationsSection, beaches, locationSection, faqSection } = content;
+  const jsonLd = buildHomeJsonLd(siteData);
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Header settings={settings} />
+      <main>
 
       {/* Hero Section */}
       <section className="relative flex min-h-[100svh] items-center overflow-hidden pt-28 pb-16 sm:pt-36 sm:pb-24" id="start">
@@ -523,6 +531,7 @@ export default async function HomePage() {
           />
         </div>
       </section>
+      </main>
 
       <Footer settings={settings} />
     </>
