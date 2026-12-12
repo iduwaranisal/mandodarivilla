@@ -18,9 +18,13 @@ import {
   updateBookingAction,
 } from '@/actions/booking';
 import {
+  formatUnitsBadge,
+  isRangeAvailableForMode,
+  type UnitLockSets,
+} from '@/lib/availability';
+import {
   addDaysISO,
   calculateStayPricing,
-  expandNightDates,
   formatDisplayDate,
 } from '@/lib/dates';
 import type {
@@ -31,14 +35,16 @@ import type {
   PaymentStatus,
   SeasonalRateDoc,
   SiteSettings,
+  UnitLocksMap,
   VillaPackageDoc,
+  VillaUnitKey,
 } from '@/types/villa';
 
 interface BookingsManagerClientProps {
   bookings: BookingDoc[];
   packages: VillaPackageDoc[];
   seasonalRates: SeasonalRateDoc[];
-  lockedDates: string[];
+  unitLocks: UnitLocksMap;
   settings: SiteSettings;
   todayISO: string;
   openNewByDefault?: boolean;
@@ -63,7 +69,7 @@ export default function BookingsManagerClient({
   bookings,
   packages,
   seasonalRates,
-  lockedDates,
+  unitLocks,
   settings,
   todayISO,
   openNewByDefault = false,
@@ -77,8 +83,6 @@ export default function BookingsManagerClient({
   const [editingBooking, setEditingBooking] = useState<BookingDoc | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
-
-  const lockedSet = useMemo(() => new Set(lockedDates), [lockedDates]);
 
   const filteredBookings = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -250,8 +254,13 @@ export default function BookingsManagerClient({
                       </td>
 
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="font-medium text-white">{b.packageName}</div>
-                        <div className="text-xs text-sand-light/75">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-white">{b.packageName}</span>
+                          <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
+                            {formatUnitsBadge(b.assignedUnits)}
+                          </span>
+                        </div>
+                        <div className="text-xs text-sand-light/75 mt-0.5">
                           {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)}
                         </div>
                         <div className="text-[11px] text-sand-light/55">
@@ -335,7 +344,7 @@ export default function BookingsManagerClient({
           mode="create"
           packages={packages}
           seasonalRates={seasonalRates}
-          lockedSet={lockedSet}
+          unitLocks={unitLocks}
           currency={settings.currency}
           todayISO={todayISO}
           onClose={() => setShowNewModal(false)}
@@ -354,7 +363,7 @@ export default function BookingsManagerClient({
           booking={editingBooking}
           packages={packages}
           seasonalRates={seasonalRates}
-          lockedSet={lockedSet}
+          unitLocks={unitLocks}
           currency={settings.currency}
           todayISO={todayISO}
           onClose={() => setEditingBooking(null)}
@@ -374,7 +383,7 @@ interface BookingFormModalProps {
   booking?: BookingDoc;
   packages: VillaPackageDoc[];
   seasonalRates: SeasonalRateDoc[];
-  lockedSet: Set<string>;
+  unitLocks: UnitLocksMap;
   currency: string;
   todayISO: string;
   onClose: () => void;
@@ -386,7 +395,7 @@ function BookingFormModal({
   booking,
   packages,
   seasonalRates,
-  lockedSet,
+  unitLocks,
   currency,
   todayISO,
   onClose,
@@ -394,6 +403,9 @@ function BookingFormModal({
 }: BookingFormModalProps) {
   const [packageSlug, setPackageSlug] = useState(
     booking?.packageSlug || packages[0]?.slug || 'entire-twin-villa'
+  );
+  const [preferredUnit, setPreferredUnit] = useState<VillaUnitKey | 'auto'>(
+    booking && booking.assignedUnits.length === 1 ? booking.assignedUnits[0] : 'auto'
   );
   const [checkIn, setCheckIn] = useState(booking?.checkIn || addDaysISO(todayISO, 1));
   const [checkOut, setCheckOut] = useState(booking?.checkOut || addDaysISO(todayISO, 3));
@@ -423,20 +435,33 @@ function BookingFormModal({
   const [isPending, startTransition] = useTransition();
 
   const selectedPkg = packages.find((p) => p.slug === packageSlug) ?? packages[0];
-  const ownLockedDates = useMemo(
-    () => new Set(booking?.lockedDates || []),
-    [booking]
-  );
+  const activeMode = selectedPkg?.inventoryMode ?? 'entire_villa';
 
-  const candidateNights = useMemo(
-    () => expandNightDates(checkIn, checkOut),
-    [checkIn, checkOut]
-  );
+  const effectiveUnitLockSets: UnitLockSets = useMemo(() => {
+    const a = new Set(unitLocks.wing_a);
+    const b = new Set(unitLocks.wing_b);
+    // Exclude this booking's own currently locked nights when editing
+    if (booking && booking.status !== 'cancelled') {
+      for (const u of booking.assignedUnits) {
+        for (const d of booking.lockedDates) {
+          if (u === 'wing_a') a.delete(d);
+          if (u === 'wing_b') b.delete(d);
+        }
+      }
+    }
+    return { wing_a: a, wing_b: b };
+  }, [unitLocks, booking]);
 
-  const localConflicts = useMemo(() => {
-    if (status === 'cancelled') return [];
-    return candidateNights.filter((d) => lockedSet.has(d) && !ownLockedDates.has(d));
-  }, [candidateNights, lockedSet, ownLockedDates, status]);
+  const hasConflict = useMemo(() => {
+    if (status === 'cancelled') return false;
+    return !isRangeAvailableForMode(
+      checkIn,
+      checkOut,
+      effectiveUnitLockSets,
+      activeMode,
+      activeMode === 'single_wing' ? preferredUnit : 'auto'
+    );
+  }, [status, checkIn, checkOut, effectiveUnitLockSets, activeMode, preferredUnit]);
 
   const calc = useMemo(
     () =>
@@ -455,9 +480,11 @@ function BookingFormModal({
     e.preventDefault();
     setError(null);
 
-    if (localConflicts.length > 0) {
+    if (hasConflict) {
       setError(
-        `Conflict detected on night(s): ${localConflicts.join(', ')}. Overbooking is not allowed.`
+        activeMode === 'entire_villa'
+          ? 'Full villa is not completely free across those dates (one or both rooms are occupied).'
+          : 'No matching room is free across all selected dates. Overbooking is not allowed.'
       );
       return;
     }
@@ -487,12 +514,15 @@ function BookingFormModal({
           discount,
           advancePaid,
           customTotalAmount: parsedCustom,
+          preferredUnit: activeMode === 'single_wing' ? preferredUnit : 'auto',
         });
         if (!res.ok) {
           setError(res.error);
           return;
         }
-        onSaved(`Manual booking ${res.data.reference} created and dates locked!`);
+        onSaved(
+          `Manual booking ${res.data.reference} (${formatUnitsBadge(res.data.assignedUnits)}) created and locked!`
+        );
       } else if (booking) {
         const res = await updateBookingAction({
           bookingId: booking.id,
@@ -515,12 +545,15 @@ function BookingFormModal({
           discount,
           advancePaid,
           customTotalAmount: parsedCustom,
+          preferredUnit: activeMode === 'single_wing' ? preferredUnit : 'auto',
         });
         if (!res.ok) {
           setError(res.error);
           return;
         }
-        onSaved(`Booking ${res.data.reference} updated cleanly.`);
+        onSaved(
+          `Booking ${res.data.reference} (${formatUnitsBadge(res.data.assignedUnits)}) updated cleanly.`
+        );
       }
     });
   };
@@ -553,11 +586,13 @@ function BookingFormModal({
           </div>
         )}
 
-        {localConflicts.length > 0 && !error && (
+        {hasConflict && !error && (
           <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs text-amber-100">
             <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-300" />
             <span>
-              Warning: Night(s) <strong>{localConflicts.join(', ')}</strong> are already occupied by another booking or block.
+              {activeMode === 'entire_villa'
+                ? 'Conflict: Full villa is not fully free on these dates (one or both rooms are already occupied).'
+                : 'Conflict: No continuous room is free on these dates for the chosen room selection.'}
             </span>
           </div>
         )}
@@ -598,6 +633,23 @@ function BookingFormModal({
                 <option value="other">Other</option>
               </select>
             </div>
+
+            {activeMode === 'single_wing' && (
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
+                  Room Assignment (2 Twin Wings)
+                </label>
+                <select
+                  value={preferredUnit}
+                  onChange={(e) => setPreferredUnit(e.target.value as VillaUnitKey | 'auto')}
+                  className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
+                >
+                  <option value="auto">Auto-assign Available Room (Room 1 or Room 2)</option>
+                  <option value="wing_a">Room 1 (Wing A)</option>
+                  <option value="wing_b">Room 2 (Wing B)</option>
+                </select>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
@@ -870,7 +922,7 @@ function BookingFormModal({
             </button>
             <button
               type="submit"
-              disabled={isPending || localConflicts.length > 0}
+              disabled={isPending || hasConflict}
               className="rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-terracotta/25 disabled:opacity-50 cursor-pointer"
             >
               {isPending

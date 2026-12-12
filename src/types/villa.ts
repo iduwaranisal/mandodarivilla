@@ -1,3 +1,9 @@
+export type VillaUnitKey = 'wing_a' | 'wing_b';
+
+export type InventoryMode = 'entire_villa' | 'single_wing';
+
+export type BlockScope = 'entire_villa' | 'wing_a' | 'wing_b';
+
 export type GalleryCategory = 'exterior' | 'pool' | 'interior' | 'bath';
 
 export type BookingStatus =
@@ -203,6 +209,7 @@ export interface VillaPackageDoc {
   shortDesc: string;
   description: string;
   tags: string[];
+  inventoryMode: InventoryMode;
   active: boolean;
   sortOrder: number;
 }
@@ -246,6 +253,8 @@ export interface BookingDoc {
   reference: string;
   packageSlug: string;
   packageName: string;
+  inventoryMode: InventoryMode;
+  assignedUnits: VillaUnitKey[];
   checkIn: string; // YYYY-MM-DD
   checkOut: string; // YYYY-MM-DD
   nights: number;
@@ -281,17 +290,25 @@ export interface DateBlockDoc {
   lockedDates: string[];
   reason: string;
   blockType: 'maintenance' | 'owner_use' | 'ota_sync' | 'other';
+  scope: BlockScope;
+  assignedUnits: VillaUnitKey[];
   notes: string;
   createdAt: string;
 }
 
 export interface LockedDateInfo {
   date: string;
+  resourceKey: VillaUnitKey;
   lockType: 'booking' | 'block';
   refId: string;
   label?: string;
   status?: BookingStatus;
   source?: BookingSource;
+}
+
+export interface UnitLocksMap {
+  wing_a: string[];
+  wing_b: string[];
 }
 
 export interface PublicSiteData {

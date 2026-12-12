@@ -294,4 +294,56 @@ async function initializeDatabase(db: Db): Promise<void> {
       updatedAt: new Date().toISOString(),
     });
   }
+
+  // 3. Idempotent migration to 2-wing inventory model (wing_a + wing_b)
+  await Promise.all([
+    db.collection('packages').updateMany(
+      { inventoryMode: { $exists: false }, slug: 'couple-retreat' },
+      { $set: { inventoryMode: 'single_wing' } }
+    ),
+    db.collection('packages').updateMany(
+      { inventoryMode: { $exists: false }, slug: { $ne: 'couple-retreat' } },
+      { $set: { inventoryMode: 'entire_villa' } }
+    ),
+  ]);
+
+  // Migrate any legacy resourceKey='villa' night locks to wing_a / wing_b
+  const legacyLocks = await db.collection('night_locks').find({ resourceKey: 'villa' }).toArray();
+  if (legacyLocks.length > 0) {
+    const bookingDocs = await db
+      .collection('bookings')
+      .find({}, { projection: { _id: 1, packageSlug: 1, inventoryMode: 1 } })
+      .toArray();
+    const bookingModeById = new Map<string, 'entire_villa' | 'single_wing'>();
+    for (const b of bookingDocs) {
+      const mode =
+        b.inventoryMode === 'single_wing' || b.packageSlug === 'couple-retreat'
+          ? 'single_wing'
+          : 'entire_villa';
+      bookingModeById.set(String(b._id), mode);
+    }
+
+    for (const lock of legacyLocks) {
+      const mode =
+        lock.lockType === 'booking'
+          ? bookingModeById.get(String(lock.refId)) ?? 'entire_villa'
+          : 'entire_villa';
+      const targetUnits = mode === 'single_wing' ? ['wing_a'] : ['wing_a', 'wing_b'];
+      const { _id: legacyId, ...rest } = lock;
+      await db.collection('night_locks').deleteOne({ _id: legacyId });
+      for (const unit of targetUnits) {
+        await db.collection('night_locks').updateOne(
+          { resourceKey: unit, date: rest.date },
+          { $setOnInsert: { ...rest, resourceKey: unit } },
+          { upsert: true }
+        );
+      }
+      if (lock.lockType === 'booking') {
+        await db.collection('bookings').updateOne(
+          { _id: lock.refId },
+          { $set: { inventoryMode: mode, assignedUnits: targetUnits } }
+        );
+      }
+    }
+  }
 }

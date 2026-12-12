@@ -18,6 +18,7 @@ import {
 } from '@/actions/admin-cms';
 import ImageUploadField from '@/components/admin/ImageUploadField';
 import type {
+  InventoryMode,
   SeasonalRateDoc,
   SiteSettings,
   VillaPackageDoc,
@@ -70,6 +71,7 @@ export default function PackagesManagerClient({
         shortDesc: '',
         description: '',
         tags: [],
+        inventoryMode: 'single_wing',
         active: true,
         sortOrder: packages.length + 1,
       });
@@ -104,6 +106,7 @@ export default function PackagesManagerClient({
         shortDesc: editingPkg.shortDesc || '',
         description: editingPkg.description || '',
         tags,
+        inventoryMode: editingPkg.inventoryMode || 'entire_villa',
         active: editingPkg.active !== false,
         sortOrder: Number(editingPkg.sortOrder) || 1,
       });
@@ -236,7 +239,10 @@ export default function PackagesManagerClient({
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-sand-light/65">
                 <span>
-                  Slug: <code className="text-coastal-gold">{pkg.slug}</code> &bull; Max {pkg.maxGuests} adults
+                  Slug: <code className="text-coastal-gold">{pkg.slug}</code> &bull; Max {pkg.maxGuests} adults &bull;{' '}
+                  <strong className="text-sand-light">
+                    {pkg.inventoryMode === 'single_wing' ? '1 Room / Wing' : 'Full Villa (Both Rooms)'}
+                  </strong>
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -383,6 +389,36 @@ export default function PackagesManagerClient({
                   className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
                 />
               </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
+                Inventory Lock Mode *
+              </label>
+              <select
+                value={editingPkg.inventoryMode || 'entire_villa'}
+                onChange={(e) =>
+                  setEditingPkg({ ...editingPkg, inventoryMode: e.target.value as InventoryMode })
+                }
+                className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
+              >
+                <option value="entire_villa">Full Villa — Locks Both Rooms (Room 1 + Room 2)</option>
+                <option value="single_wing">Single Room / Wing — Locks 1 Room (2 Separate Bookings Allowed)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
+                Capacity Label
+              </label>
+              <input
+                type="text"
+                value={editingPkg.capacity || ''}
+                onChange={(e) => setEditingPkg({ ...editingPkg, capacity: e.target.value })}
+                placeholder="Up to 4 Adults"
+                className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
+              />
             </div>
           </div>
 

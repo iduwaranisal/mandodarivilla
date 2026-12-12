@@ -13,8 +13,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import { createDateBlockAction, deleteDateBlockAction } from '@/actions/booking';
+import { formatUnitsBadge } from '@/lib/availability';
 import { addDaysISO, formatDisplayDate } from '@/lib/dates';
-import type { BookingDoc, DateBlockDoc, LockedDateInfo } from '@/types/villa';
+import type { BlockScope, BookingDoc, DateBlockDoc, LockedDateInfo } from '@/types/villa';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -48,14 +49,17 @@ export default function CalendarManagerClient({
   const [endDate, setEndDate] = useState(addDaysISO(todayISO, 2));
   const [reason, setReason] = useState('');
   const [blockType, setBlockType] = useState<'maintenance' | 'owner_use' | 'ota_sync' | 'other'>('ota_sync');
+  const [scope, setScope] = useState<BlockScope>('entire_villa');
   const [notes, setNotes] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const lockByDate = useMemo(() => {
-    const map = new Map<string, LockedDateInfo>();
+  const locksByDate = useMemo(() => {
+    const map = new Map<string, LockedDateInfo[]>();
     for (const item of lockedDetails) {
-      map.set(item.date, item);
+      const list = map.get(item.date) ?? [];
+      list.push(item);
+      map.set(item.date, list);
     }
     return map;
   }, [lockedDetails]);
@@ -91,6 +95,7 @@ export default function CalendarManagerClient({
         endDate,
         reason: reason || 'Blocked by Admin',
         blockType,
+        scope,
         notes,
       });
       if (!res.ok) {
@@ -101,7 +106,7 @@ export default function CalendarManagerClient({
       setNotes('');
       setFeedback({
         type: 'ok',
-        text: `Blocked ${res.data.nights} night(s) from ${res.data.startDate} to ${res.data.endDate}.`,
+        text: `Blocked ${formatUnitsBadge(res.data.assignedUnits)} for ${res.data.nights} night(s) (${res.data.startDate} → ${res.data.endDate}).`,
       });
       router.refresh();
     });
@@ -120,11 +125,35 @@ export default function CalendarManagerClient({
     });
   };
 
-  const selectedLock = selectedDay ? lockByDate.get(selectedDay) : undefined;
-  const selectedBooking =
-    selectedLock?.lockType === 'booking' ? bookingById.get(selectedLock.refId) : undefined;
-  const selectedBlock =
-    selectedLock?.lockType === 'block' ? blockById.get(selectedLock.refId) : undefined;
+  const selectedLocks = useMemo(
+    () => (selectedDay ? locksByDate.get(selectedDay) ?? [] : []),
+    [selectedDay, locksByDate]
+  );
+  const selectedUniqueBookings = useMemo(() => {
+    const seen = new Set<string>();
+    const list: BookingDoc[] = [];
+    for (const l of selectedLocks) {
+      if (l.lockType === 'booking' && !seen.has(l.refId)) {
+        seen.add(l.refId);
+        const b = bookingById.get(l.refId);
+        if (b) list.push(b);
+      }
+    }
+    return list;
+  }, [selectedLocks, bookingById]);
+
+  const selectedUniqueBlocks = useMemo(() => {
+    const seen = new Set<string>();
+    const list: DateBlockDoc[] = [];
+    for (const l of selectedLocks) {
+      if (l.lockType === 'block' && !seen.has(l.refId)) {
+        seen.add(l.refId);
+        const bl = blockById.get(l.refId);
+        if (bl) list.push(bl);
+      }
+    }
+    return list;
+  }, [selectedLocks, blockById]);
 
   const renderMonthGrid = (year: number, month: number) => {
     const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay();
@@ -150,20 +179,30 @@ export default function CalendarManagerClient({
           ))}
           {days.map((day) => {
             const iso = makeISODate(year, month, day);
-            const lock = lockByDate.get(iso);
+            const dayLocks = locksByDate.get(iso) ?? [];
+            const lockA = dayLocks.find((l) => l.resourceKey === 'wing_a');
+            const lockB = dayLocks.find((l) => l.resourceKey === 'wing_b');
+            const occupiedCount = (lockA ? 1 : 0) + (lockB ? 1 : 0);
+            const hasBlock = dayLocks.some((l) => l.lockType === 'block');
             const isToday = iso === todayISO;
             const isSelected = iso === selectedDay;
 
             let cellStyle =
               'bg-emerald-500/10 border-emerald-400/20 text-emerald-100 hover:border-emerald-300/60';
-            if (lock?.lockType === 'booking') {
-              cellStyle =
-                lock.status === 'pending'
-                  ? 'bg-amber-500/20 border-amber-400/40 text-amber-100 hover:border-amber-300'
-                  : 'bg-terracotta/30 border-terracotta/60 text-white hover:border-coastal-gold';
-            } else if (lock?.lockType === 'block') {
-              cellStyle = 'bg-rose-500/25 border-rose-400/50 text-rose-100 hover:border-rose-300';
+            if (occupiedCount === 1) {
+              cellStyle = hasBlock
+                ? 'bg-rose-500/15 border-amber-400/45 text-amber-100 hover:border-amber-300'
+                : 'bg-amber-500/20 border-amber-400/45 text-amber-100 hover:border-amber-300';
+            } else if (occupiedCount === 2) {
+              cellStyle = hasBlock
+                ? 'bg-rose-500/25 border-rose-400/55 text-rose-100 hover:border-rose-300'
+                : 'bg-terracotta/35 border-terracotta/65 text-white hover:border-coastal-gold';
             }
+
+            const tooltip =
+              occupiedCount === 0
+                ? '2/2 Rooms Open'
+                : `R1: ${lockA ? lockA.label || lockA.lockType : 'Open'} | R2: ${lockB ? lockB.label || lockB.lockType : 'Open'}`;
 
             return (
               <button
@@ -171,22 +210,38 @@ export default function CalendarManagerClient({
                 type="button"
                 onClick={() => {
                   setSelectedDay(iso);
-                  if (!lock) {
+                  if (occupiedCount < 2) {
                     setStartDate(iso);
                     setEndDate(addDaysISO(iso, 1));
                   }
                 }}
-                title={lock ? `${lock.lockType.toUpperCase()}: ${lock.label || ''}` : 'Available'}
+                title={tooltip}
                 className={`relative aspect-square rounded-xl border p-1 flex flex-col items-center justify-center text-xs font-semibold transition-all cursor-pointer ${cellStyle} ${
                   isSelected ? 'ring-2 ring-coastal-gold scale-[1.04]' : ''
                 } ${isToday ? 'outline outline-1 outline-white/70' : ''}`}
               >
                 <span>{day}</span>
-                {lock && (
-                  <span className="text-[8px] leading-none truncate max-w-full opacity-85 mt-0.5">
-                    {lock.lockType === 'block' ? 'BLOCK' : lock.label?.split(' ')[0]}
-                  </span>
-                )}
+                {/* R1 & R2 room indicator dots */}
+                <span className="flex items-center gap-1 mt-0.5">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      lockA
+                        ? lockA.lockType === 'block'
+                          ? 'bg-rose-400'
+                          : 'bg-terracotta'
+                        : 'bg-emerald-400/60'
+                    }`}
+                  />
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      lockB
+                        ? lockB.lockType === 'block'
+                          ? 'bg-rose-400'
+                          : 'bg-terracotta'
+                        : 'bg-emerald-400/60'
+                    }`}
+                  />
+                </span>
               </button>
             );
           })}
@@ -200,7 +255,7 @@ export default function CalendarManagerClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-coastal-gold">
-            Live Night-Lock Matrix
+            2-Room Live Night-Lock Matrix (Room 1 + Room 2)
           </span>
           <h1 className="font-serif text-3xl font-semibold text-white mt-1">
             Availability Calendar &amp; Date Blocks
@@ -238,15 +293,15 @@ export default function CalendarManagerClient({
       <div className="flex flex-wrap items-center gap-4 text-xs text-sand-light/80">
         <span className="inline-flex items-center gap-2">
           <span className="h-3 w-3 rounded bg-emerald-500/25 border border-emerald-400/40" />
-          Available Night
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-3 rounded bg-terracotta/40 border border-terracotta" />
-          Confirmed / Active Booking
+          Both Rooms Open (2/2)
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="h-3 w-3 rounded bg-amber-500/30 border border-amber-400" />
-          Pending Booking (Locked)
+          1 Room Booked • 1 Room Free
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-3 w-3 rounded bg-terracotta/45 border border-terracotta" />
+          Full Villa / Both Rooms Booked
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="h-3 w-3 rounded bg-rose-500/35 border border-rose-400" />
@@ -276,77 +331,104 @@ export default function CalendarManagerClient({
       {/* Selected Day Inspector + Block Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Inspector */}
-        <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-ocean-card/85 p-6">
-          <h3 className="font-serif text-xl font-semibold text-white mb-3">
+        <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-ocean-card/85 p-6 flex flex-col gap-3">
+          <h3 className="font-serif text-xl font-semibold text-white">
             {selectedDay ? formatDisplayDate(selectedDay) : 'Tap Any Date Above'}
           </h3>
 
           {!selectedDay && (
             <p className="text-sm text-sand-light/65">
-              Select a date on the calendar to inspect its reservation/block details or pre-fill the date blocker.
+              Select a date to see Room 1 (Wing A) and Room 2 (Wing B) occupancy or pre-fill the blocker.
             </p>
           )}
 
-          {selectedDay && !selectedLock && (
-            <div className="flex flex-col gap-3">
-              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
-                This night is <strong>Open &amp; Available</strong> for booking.
-              </div>
-              <Link
-                href="/admin/bookings?new=1"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-terracotta px-5 py-2.5 text-sm font-bold text-white"
-              >
-                <CalendarPlus size={15} />
-                Create Manual Booking
-              </Link>
+          {selectedDay && (
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {(['wing_a', 'wing_b'] as const).map((unit) => {
+                const l = selectedLocks.find((x) => x.resourceKey === unit);
+                return (
+                  <div
+                    key={unit}
+                    className={`rounded-xl border px-3 py-2 ${
+                      l
+                        ? l.lockType === 'block'
+                          ? 'border-rose-400/35 bg-rose-500/10 text-rose-100'
+                          : 'border-terracotta/40 bg-terracotta/15 text-white'
+                        : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
+                    }`}
+                  >
+                    <div className="font-bold uppercase tracking-wider text-[10px] opacity-80">
+                      {unit === 'wing_a' ? 'Room 1 (Wing A)' : 'Room 2 (Wing B)'}
+                    </div>
+                    <div className="truncate font-semibold mt-0.5">
+                      {l ? l.label || l.lockType : 'Available'}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 
-          {selectedBooking && (
-            <div className="rounded-2xl border border-terracotta/35 bg-ocean-deep/75 p-4 flex flex-col gap-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-coastal-gold">
-                  {selectedBooking.reference}
-                </span>
-                <span className="text-xs uppercase font-bold text-emerald-300">
-                  {selectedBooking.status}
-                </span>
+          {selectedUniqueBookings.map((b) => (
+            <div
+              key={b.id}
+              className="rounded-2xl border border-terracotta/35 bg-ocean-deep/75 p-4 flex flex-col gap-1.5 text-sm"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-bold text-coastal-gold">{b.reference}</span>
+                <span className="text-[11px] font-bold text-emerald-300 uppercase">{b.status}</span>
               </div>
-              <div className="font-semibold text-white text-base">{selectedBooking.guestName}</div>
+              <div className="font-semibold text-white">
+                {b.guestName} &bull;{' '}
+                <span className="text-xs text-coastal-gold">{formatUnitsBadge(b.assignedUnits)}</span>
+              </div>
               <div className="text-xs text-sand-light/75">
-                {selectedBooking.packageName} &bull; {selectedBooking.guestPhone}
+                {b.packageName} &bull; {b.guestPhone}
               </div>
-              <div className="text-xs text-sand-light/70">
-                {selectedBooking.checkIn} &rarr; {selectedBooking.checkOut} ({selectedBooking.nights}n)
+              <div className="text-xs text-sand-light/65">
+                {b.checkIn} &rarr; {b.checkOut} ({b.nights}n)
               </div>
               <Link
                 href="/admin/bookings"
-                className="mt-2 inline-flex text-xs font-semibold text-coastal-gold hover:text-terracotta"
+                className="mt-1 inline-flex text-xs font-semibold text-coastal-gold hover:text-terracotta"
               >
-                Open in Bookings Manager &rarr;
+                Manage in Bookings &rarr;
               </Link>
             </div>
-          )}
+          ))}
 
-          {selectedBlock && (
-            <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 flex flex-col gap-2 text-sm">
-              <div className="font-semibold text-white">{selectedBlock.reason}</div>
-              <div className="text-xs text-rose-200">
-                {selectedBlock.startDate} &rarr; {selectedBlock.endDate} ({selectedBlock.nights} night(s))
+          {selectedUniqueBlocks.map((bl) => (
+            <div
+              key={bl.id}
+              className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 flex flex-col gap-1.5 text-sm"
+            >
+              <div className="font-semibold text-white">
+                {bl.reason} &bull;{' '}
+                <span className="text-xs text-rose-200">{formatUnitsBadge(bl.assignedUnits)}</span>
               </div>
-              {selectedBlock.notes && (
-                <p className="text-xs text-sand-light/75">{selectedBlock.notes}</p>
-              )}
+              <div className="text-xs text-rose-200">
+                {bl.startDate} &rarr; {bl.endDate} ({bl.nights}n)
+              </div>
               <button
                 type="button"
                 disabled={isPending}
-                onClick={() => handleDeleteBlock(selectedBlock)}
-                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-300/40 bg-rose-500/20 px-4 py-2 text-xs font-bold text-rose-100 hover:bg-rose-500/35 cursor-pointer"
+                onClick={() => handleDeleteBlock(bl)}
+                className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-300/40 bg-rose-500/20 px-4 py-1.5 text-xs font-bold text-rose-100 hover:bg-rose-500/35 cursor-pointer"
               >
                 <Trash2 size={13} />
-                Remove Block &amp; Reopen Dates
+                Remove Block
               </button>
             </div>
+          ))}
+
+          {selectedDay && selectedLocks.length < 2 && (
+            <Link
+              href="/admin/bookings?new=1"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-terracotta px-5 py-2.5 text-sm font-bold text-white mt-1"
+            >
+              <CalendarPlus size={15} />
+              Add Manual Booking
+            </Link>
           )}
         </div>
 
@@ -358,11 +440,11 @@ export default function CalendarManagerClient({
           <div className="flex items-center gap-2">
             <Lock size={18} className="text-coastal-gold" />
             <h3 className="font-serif text-xl font-semibold text-white">
-              Block Dates (OTA Sync / Maintenance / Owner Use)
+              Block Dates (Full Villa or Single Room)
             </h3>
           </div>
           <p className="text-xs text-sand-light/65">
-            Blocked nights are atomically locked in MongoDB so guests cannot book them. Blocks cannot overwrite existing bookings.
+            Block the entire villa (both rooms) or just one room (e.g. AC service in Room 1 while Room 2 stays open).
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -400,6 +482,21 @@ export default function CalendarManagerClient({
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
+                Block Scope
+              </label>
+              <select
+                value={scope}
+                onChange={(e) => setScope(e.target.value as BlockScope)}
+                className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
+              >
+                <option value="entire_villa">Entire Villa (Both Room 1 &amp; Room 2)</option>
+                <option value="wing_a">Room 1 (Wing A) Only</option>
+                <option value="wing_b">Room 2 (Wing B) Only</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
                 Block Type
               </label>
               <select
@@ -410,13 +507,13 @@ export default function CalendarManagerClient({
                 className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
               >
                 <option value="ota_sync">Booking.com / Airbnb Sync</option>
-                <option value="maintenance">Maintenance / Pool Service</option>
+                <option value="maintenance">Maintenance / Service</option>
                 <option value="owner_use">Owner / Family Stay</option>
                 <option value="other">Other</option>
               </select>
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-sand-light/70 mb-1">
                 Reason Label *
               </label>
@@ -425,7 +522,7 @@ export default function CalendarManagerClient({
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Booking.com Guest / Pool Maintenance"
+                placeholder="e.g. Airbnb Booking / Room 1 AC Service"
                 className="w-full rounded-xl border border-white/15 bg-ocean-deep px-3.5 py-2.5 text-sm text-white focus:border-terracotta focus:outline-none"
               />
             </div>
@@ -475,8 +572,8 @@ export default function CalendarManagerClient({
                   <div className="text-xs text-rose-200 mt-0.5">
                     {bl.startDate} &rarr; {bl.endDate} ({bl.nights}n)
                   </div>
-                  <div className="text-[11px] uppercase tracking-wider text-rose-300/75 mt-1">
-                    {bl.blockType.replace('_', ' ')}
+                  <div className="text-[11px] uppercase tracking-wider text-rose-300/80 mt-1">
+                    {formatUnitsBadge(bl.assignedUnits)} &bull; {bl.blockType.replace('_', ' ')}
                   </div>
                 </div>
                 <button

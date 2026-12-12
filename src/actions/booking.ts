@@ -12,12 +12,14 @@ import {
   type BookingEngineResult,
 } from '@/lib/booking-engine';
 import type {
+  BlockScope,
   BookingDoc,
   BookingSource,
   BookingStatus,
   DateBlockDoc,
   PaymentMethod,
   PaymentStatus,
+  VillaUnitKey,
 } from '@/types/villa';
 
 function revalidateBookingViews() {
@@ -95,6 +97,7 @@ const manualBookingSchema = z.object({
   advancePaid: z.coerce.number().min(0).optional().default(0),
   discount: z.coerce.number().min(0).optional().default(0),
   customTotalAmount: z.number().min(0).nullable().optional(),
+  preferredUnit: z.enum(['auto', 'wing_a', 'wing_b']).optional().default('auto'),
 });
 
 export async function createManualBookingAction(
@@ -143,6 +146,7 @@ export async function updateBookingAction(input: {
   advancePaid?: number;
   discount?: number;
   customTotalAmount?: number | null;
+  preferredUnit?: VillaUnitKey | 'auto';
 }): Promise<BookingEngineResult<BookingDoc>> {
   await requireAdminAction();
   const result = await updateBookingAtomic(input);
@@ -168,6 +172,7 @@ const dateBlockSchema = z.object({
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid end date.'),
   reason: z.string().trim().min(2, 'Please provide a reason for blocking.').max(140),
   blockType: z.enum(['maintenance', 'owner_use', 'ota_sync', 'other']),
+  scope: z.enum(['entire_villa', 'wing_a', 'wing_b']).optional().default('entire_villa') as z.ZodType<BlockScope>,
   notes: z.string().trim().max(500).optional().default(''),
 });
 

@@ -17,7 +17,7 @@ export default async function BookingPage({
 }: {
   searchParams: Promise<{ room?: string }>;
 }) {
-  const [{ site, lockedDates, todayISO }, resolvedSearch] = await Promise.all([
+  const [{ site, unitLocks, todayISO }, resolvedSearch] = await Promise.all([
     getBookingPageSSRData(),
     searchParams,
   ]);
@@ -50,7 +50,7 @@ export default async function BookingPage({
             settings={settings}
             packages={packages}
             seasonalRates={seasonalRates}
-            initialLockedDates={lockedDates}
+            initialUnitLocks={unitLocks}
             todayISO={todayISO}
             initialRoomSlug={initialRoomSlug}
             policyNote={content.bookingPage.policyNote}

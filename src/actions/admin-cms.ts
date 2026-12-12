@@ -106,6 +106,7 @@ const packageSchema = z.object({
   shortDesc: z.string().trim().max(240).default(''),
   description: z.string().trim().max(1000).default(''),
   tags: z.array(z.string().trim().min(1)).default([]),
+  inventoryMode: z.enum(['entire_villa', 'single_wing']).default('entire_villa'),
   active: z.boolean().default(true),
   sortOrder: z.coerce.number().int().default(1),
 });

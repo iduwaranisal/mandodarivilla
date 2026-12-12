@@ -281,6 +281,7 @@ export const DEFAULT_PACKAGES: Omit<VillaPackageDoc, 'id'>[] = [
     description:
       'The whole ground floor villa is yours: two king bedrooms with AC, two bathrooms, two kitchens, two washing machines, a garden patio, and your own private pool.',
     tags: ['2 King Beds', 'Private Pool', 'Free Breakfast', '2 Kitchens'],
+    inventoryMode: 'entire_villa',
     active: true,
     sortOrder: 1,
   },
@@ -293,10 +294,11 @@ export const DEFAULT_PACKAGES: Omit<VillaPackageDoc, 'id'>[] = [
     rate: 20000,
     rateLabel: 'LKR 20,000 / night',
     image: '/images/new-jpg/IMG_4958.jpg',
-    shortDesc: '1 King Canopy Suite • Exclusive Private Pool & Garden • Free Breakfast',
+    shortDesc: '1 King Canopy Suite • Pool & Garden Access • Free Breakfast',
     description:
-      'A quiet private wing for couples with exclusive access to the private pool and garden, just a short walk from Goyambokka Beach. Includes a king canopy bed, AC, kitchen, and breakfast.',
-    tags: ['King Canopy Bed', 'Exclusive Pool', 'Private Entrance', 'Free Breakfast'],
+      'A quiet private wing for couples, just a short walk from Goyambokka Beach. Includes a king canopy bed, AC, private entrance, kitchen, pool access, and breakfast.',
+    tags: ['King Canopy Bed', 'Private Entrance', 'Pool Access', 'Free Breakfast'],
+    inventoryMode: 'single_wing',
     active: true,
     sortOrder: 2,
   },

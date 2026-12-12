@@ -5,8 +5,14 @@ import {
   DEFAULT_SITE_CONTENT,
   DEFAULT_SITE_SETTINGS,
 } from '@/lib/defaults';
-import { getLockedDateDetails, getLockedDatesFrom } from '@/lib/booking-engine';
+import {
+  getLockedDateDetails,
+  getUnitLocksFrom,
+  inferInventoryMode,
+  unitsForBlockScope,
+} from '@/lib/booking-engine';
 import type {
+  BlockScope,
   BookingDoc,
   BookingSource,
   BookingStatus,
@@ -22,7 +28,9 @@ import type {
   SeasonalRateDoc,
   SiteContent,
   SiteSettings,
+  UnitLocksMap,
   VillaPackageDoc,
+  VillaUnitKey,
 } from '@/types/villa';
 
 export const CACHE_TAG_SITE = 'site-data';
@@ -42,6 +50,7 @@ function mapPackage(doc: Record<string, unknown>): VillaPackageDoc {
     shortDesc: String(doc.shortDesc ?? ''),
     description: String(doc.description ?? ''),
     tags: Array.isArray(doc.tags) ? (doc.tags as string[]) : [],
+    inventoryMode: inferInventoryMode(doc),
     active: doc.active !== false,
     sortOrder: Number(doc.sortOrder ?? 0),
   };
@@ -82,11 +91,23 @@ function mapFaq(doc: Record<string, unknown>): FaqItemDoc {
 }
 
 function mapBooking(doc: Record<string, unknown>): BookingDoc {
+  const mode = inferInventoryMode({
+    inventoryMode: doc.inventoryMode,
+    slug: doc.packageSlug,
+  });
+  const units: VillaUnitKey[] = Array.isArray(doc.assignedUnits)
+    ? (doc.assignedUnits as VillaUnitKey[]).filter((u) => u === 'wing_a' || u === 'wing_b')
+    : mode === 'single_wing'
+    ? ['wing_a']
+    : ['wing_a', 'wing_b'];
+
   return {
     id: String(doc._id),
     reference: String(doc.reference ?? ''),
     packageSlug: String(doc.packageSlug ?? ''),
     packageName: String(doc.packageName ?? ''),
+    inventoryMode: mode,
+    assignedUnits: units.length > 0 ? units : ['wing_a', 'wing_b'],
     checkIn: String(doc.checkIn ?? ''),
     checkOut: String(doc.checkOut ?? ''),
     nights: Number(doc.nights ?? 0),
@@ -116,6 +137,10 @@ function mapBooking(doc: Record<string, unknown>): BookingDoc {
 }
 
 function mapDateBlock(doc: Record<string, unknown>): DateBlockDoc {
+  const scope: BlockScope =
+    doc.scope === 'wing_a' || doc.scope === 'wing_b' || doc.scope === 'entire_villa'
+      ? doc.scope
+      : 'entire_villa';
   return {
     id: String(doc._id),
     startDate: String(doc.startDate ?? ''),
@@ -124,6 +149,10 @@ function mapDateBlock(doc: Record<string, unknown>): DateBlockDoc {
     lockedDates: Array.isArray(doc.lockedDates) ? (doc.lockedDates as string[]) : [],
     reason: String(doc.reason ?? ''),
     blockType: (doc.blockType as DateBlockDoc['blockType']) || 'other',
+    scope,
+    assignedUnits: Array.isArray(doc.assignedUnits)
+      ? (doc.assignedUnits as VillaUnitKey[])
+      : unitsForBlockScope(scope),
     notes: String(doc.notes ?? ''),
     createdAt: String(doc.createdAt ?? ''),
   };
@@ -217,19 +246,19 @@ export const getPublicSiteData = unstable_cache(
 );
 
 /**
- * Live SSR booking page data: cached static catalog + fresh uncached night locks.
+ * Live SSR booking page data: cached static catalog + fresh uncached per-wing night locks.
  */
 export async function getBookingPageSSRData(): Promise<{
   site: PublicSiteData;
-  lockedDates: string[];
+  unitLocks: UnitLocksMap;
   todayISO: string;
 }> {
   const todayISO = todaySriLankaISO();
-  const [site, lockedDates] = await Promise.all([
+  const [site, unitLocks] = await Promise.all([
     getPublicSiteData(),
-    getLockedDatesFrom(todayISO),
+    getUnitLocksFrom(todayISO),
   ]);
-  return { site, lockedDates, todayISO };
+  return { site, unitLocks, todayISO };
 }
 
 /**
@@ -281,9 +310,15 @@ export async function getAdminDashboardData(): Promise<{
   }, 0);
   const pendingBalance = Math.max(0, totalRevenue - collectedAmount);
 
-  const bookedNightsNext30Days = locksNext30.filter((l) => l.lockType === 'booking').length;
-  const blockedNightsNext30Days = locksNext30.filter((l) => l.lockType === 'block').length;
-  const occupancyNext30Days = Math.round(((bookedNightsNext30Days + blockedNightsNext30Days) / 30) * 100);
+  // 2 rooms × 30 days = 60 room-nights capacity over the next 30 days
+  const bookedRoomNights = locksNext30.filter((l) => l.lockType === 'booking').length;
+  const blockedRoomNights = locksNext30.filter((l) => l.lockType === 'block').length;
+  const bookedNightsNext30Days = Math.ceil(bookedRoomNights / 2);
+  const blockedNightsNext30Days = Math.ceil(blockedRoomNights / 2);
+  const occupancyNext30Days = Math.min(
+    100,
+    Math.round(((bookedRoomNights + blockedRoomNights) / 60) * 100)
+  );
 
   return {
     stats: {
@@ -312,18 +347,18 @@ export async function getAdminBookingsPageData(): Promise<{
   bookings: BookingDoc[];
   packages: VillaPackageDoc[];
   seasonalRates: SeasonalRateDoc[];
-  lockedDates: string[];
+  unitLocks: UnitLocksMap;
   settings: SiteSettings;
   todayISO: string;
 }> {
   const db = await getDb();
   const todayISO = todaySriLankaISO();
 
-  const [bookingsRaw, pkgDocs, seasonalDocs, lockedDates, settingsDoc] = await Promise.all([
+  const [bookingsRaw, pkgDocs, seasonalDocs, unitLocks, settingsDoc] = await Promise.all([
     db.collection('bookings').find({}).sort({ createdAt: -1 }).toArray(),
     db.collection('packages').find({}).sort({ sortOrder: 1 }).toArray(),
     db.collection('seasonal_rates').find({}).sort({ startDate: 1 }).toArray(),
-    getLockedDatesFrom(addDaysISO(todayISO, -60)),
+    getUnitLocksFrom(addDaysISO(todayISO, -60)),
     db.collection<{ _id: string }>('site_settings').findOne({ _id: 'main' }),
   ]);
 
@@ -331,7 +366,7 @@ export async function getAdminBookingsPageData(): Promise<{
     bookings: bookingsRaw.map((d) => mapBooking(d as Record<string, unknown>)),
     packages: pkgDocs.map((d) => mapPackage(d as Record<string, unknown>)),
     seasonalRates: seasonalDocs.map((d) => mapSeasonalRate(d as Record<string, unknown>)),
-    lockedDates,
+    unitLocks,
     settings: mergeSettings(settingsDoc as Record<string, unknown> | null),
     todayISO,
   };

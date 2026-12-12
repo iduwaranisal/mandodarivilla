@@ -18,7 +18,7 @@ export default async function AdminBookingsPage({
       bookings={data.bookings}
       packages={data.packages}
       seasonalRates={data.seasonalRates}
-      lockedDates={data.lockedDates}
+      unitLocks={data.unitLocks}
       settings={data.settings}
       todayISO={data.todayISO}
       openNewByDefault={sp.new === '1'}

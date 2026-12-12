@@ -8,24 +8,51 @@ import {
   todaySriLankaISO,
 } from '@/lib/dates';
 import type {
+  BlockScope,
   BookingDoc,
   BookingSource,
   BookingStatus,
   DateBlockDoc,
+  InventoryMode,
   LockedDateInfo,
   PaymentMethod,
   PaymentStatus,
   SeasonalRateDoc,
   SiteSettings,
+  UnitLocksMap,
   VillaPackageDoc,
+  VillaUnitKey,
 } from '@/types/villa';
 
 /**
- * Mandodari Twin Villa is an exclusive private pool villa.
- * Locking 'villa' per occupied night with a MongoDB UNIQUE index { resourceKey: 1, date: 1 }
- * makes double-bookings and overlapping stays mathematically impossible even under concurrent load.
+ * Mandodari Twin Villa has two physical twin wings (Room 1 = wing_a, Room 2 = wing_b).
+ * - 'entire_villa' locks BOTH wing_a and wing_b atomically in one transaction.
+ * - 'single_wing' locks ONE available wing (wing_a or wing_b) atomically, allowing
+ *   two separate guests/couples to book Room 1 and Room 2 on the same dates with ZERO overlap.
+ * MongoDB Unique Index { resourceKey: 1, date: 1 } guarantees 0 overbookings under any concurrency.
  */
-export const VILLA_RESOURCE_KEY = 'villa';
+export const ALL_VILLA_UNITS: VillaUnitKey[] = ['wing_a', 'wing_b'];
+
+export function inferInventoryMode(pkg: {
+  inventoryMode?: unknown;
+  slug?: unknown;
+  maxGuests?: unknown;
+}): InventoryMode {
+  if (pkg.inventoryMode === 'single_wing' || pkg.inventoryMode === 'entire_villa') {
+    return pkg.inventoryMode;
+  }
+  const slug = String(pkg.slug ?? '');
+  if (slug === 'couple-retreat' || Number(pkg.maxGuests ?? 4) <= 2) {
+    return 'single_wing';
+  }
+  return 'entire_villa';
+}
+
+export function unitsForBlockScope(scope: BlockScope): VillaUnitKey[] {
+  if (scope === 'wing_a') return ['wing_a'];
+  if (scope === 'wing_b') return ['wing_b'];
+  return ['wing_a', 'wing_b'];
+}
 
 export type BookingEngineResult<T> =
   | { ok: true; data: T }
@@ -61,6 +88,7 @@ export interface CreateBookingInput {
   advancePaid?: number;
   discount?: number;
   customTotalAmount?: number | null;
+  preferredUnit?: VillaUnitKey | 'auto';
   isAdminAction?: boolean;
 }
 
@@ -85,13 +113,15 @@ export interface UpdateBookingInput {
   advancePaid?: number;
   discount?: number;
   customTotalAmount?: number | null;
+  preferredUnit?: VillaUnitKey | 'auto';
 }
 
 export interface CreateDateBlockInput {
-  startDate: string; // First blocked night YYYY-MM-DD
-  endDate: string; // Checkout-style exclusive end date YYYY-MM-DD (so blocking 1 night Dec 20 is start=2026-12-20, end=2026-12-21)
+  startDate: string;
+  endDate: string;
   reason: string;
   blockType: 'maintenance' | 'owner_use' | 'ota_sync' | 'other';
+  scope?: BlockScope;
   notes?: string;
 }
 
@@ -118,12 +148,26 @@ function isNightLockConflictError(err: unknown): boolean {
   return msg.includes('uniq_resource_night') || msg.includes('night_locks');
 }
 
+function parseAssignedUnits(raw: unknown, fallbackMode: InventoryMode): VillaUnitKey[] {
+  if (Array.isArray(raw)) {
+    const valid = raw.filter((u): u is VillaUnitKey => u === 'wing_a' || u === 'wing_b');
+    if (valid.length > 0) return valid;
+  }
+  return fallbackMode === 'single_wing' ? ['wing_a'] : ['wing_a', 'wing_b'];
+}
+
 function serializeBooking(doc: Record<string, unknown>): BookingDoc {
+  const mode = inferInventoryMode({
+    inventoryMode: doc.inventoryMode,
+    slug: doc.packageSlug,
+  });
   return {
     id: String(doc._id),
     reference: String(doc.reference ?? ''),
     packageSlug: String(doc.packageSlug ?? ''),
     packageName: String(doc.packageName ?? ''),
+    inventoryMode: mode,
+    assignedUnits: parseAssignedUnits(doc.assignedUnits, mode),
     checkIn: String(doc.checkIn ?? ''),
     checkOut: String(doc.checkOut ?? ''),
     nights: Number(doc.nights ?? 0),
@@ -153,6 +197,10 @@ function serializeBooking(doc: Record<string, unknown>): BookingDoc {
 }
 
 function serializeDateBlock(doc: Record<string, unknown>): DateBlockDoc {
+  const scope: BlockScope =
+    doc.scope === 'wing_a' || doc.scope === 'wing_b' || doc.scope === 'entire_villa'
+      ? doc.scope
+      : 'entire_villa';
   return {
     id: String(doc._id),
     startDate: String(doc.startDate ?? ''),
@@ -161,31 +209,55 @@ function serializeDateBlock(doc: Record<string, unknown>): DateBlockDoc {
     lockedDates: Array.isArray(doc.lockedDates) ? (doc.lockedDates as string[]) : [],
     reason: String(doc.reason ?? ''),
     blockType: (doc.blockType as DateBlockDoc['blockType']) || 'other',
+    scope,
+    assignedUnits: Array.isArray(doc.assignedUnits)
+      ? (doc.assignedUnits as VillaUnitKey[])
+      : unitsForBlockScope(scope),
     notes: String(doc.notes ?? ''),
     createdAt: String(doc.createdAt ?? ''),
   };
 }
 
 /**
- * Fast indexed lookup of all locked night dates from today onwards (for public booking calendar).
+ * Fast indexed lookup returning locked dates per wing ({ wing_a: [...], wing_b: [...] }).
  */
-export async function getLockedDatesFrom(fromDateISO?: string): Promise<string[]> {
+export async function getUnitLocksFrom(fromDateISO?: string): Promise<UnitLocksMap> {
   const db = await getDb();
   const minDate = fromDateISO || todaySriLankaISO();
   const rows = await db
     .collection('night_locks')
     .find(
-      { resourceKey: VILLA_RESOURCE_KEY, date: { $gte: minDate } },
-      { projection: { date: 1, _id: 0 } }
+      { date: { $gte: minDate } },
+      { projection: { resourceKey: 1, date: 1, _id: 0 } }
     )
     .sort({ date: 1 })
     .toArray();
 
-  return rows.map((r) => String(r.date));
+  const wingA = new Set<string>();
+  const wingB = new Set<string>();
+
+  for (const r of rows) {
+    const d = String(r.date);
+    const rk = String(r.resourceKey);
+    if (rk === 'wing_a') {
+      wingA.add(d);
+    } else if (rk === 'wing_b') {
+      wingB.add(d);
+    } else {
+      // Legacy whole-villa lock occupies both wings
+      wingA.add(d);
+      wingB.add(d);
+    }
+  }
+
+  return {
+    wing_a: Array.from(wingA).sort(),
+    wing_b: Array.from(wingB).sort(),
+  };
 }
 
 /**
- * Detailed locked night lookup for the Admin Calendar (includes booking/block label & status).
+ * Detailed locked night lookup for the Admin Calendar (includes wing_a / wing_b + booking/block metadata).
  */
 export async function getLockedDateDetails(
   fromDateISO: string,
@@ -199,18 +271,31 @@ export async function getLockedDateDetails(
 
   const locks = await db
     .collection('night_locks')
-    .find({ resourceKey: VILLA_RESOURCE_KEY, date: dateFilter })
-    .sort({ date: 1 })
+    .find({ date: dateFilter })
+    .sort({ date: 1, resourceKey: 1 })
     .toArray();
 
-  return locks.map((l) => ({
-    date: String(l.date),
-    lockType: l.lockType === 'block' ? 'block' : 'booking',
-    refId: String(l.refId),
-    label: l.label ? String(l.label) : undefined,
-    status: l.status ? (l.status as BookingStatus) : undefined,
-    source: l.source ? (l.source as BookingSource) : undefined,
-  }));
+  const out: LockedDateInfo[] = [];
+  for (const l of locks) {
+    const rk = String(l.resourceKey);
+    const base = {
+      date: String(l.date),
+      lockType: (l.lockType === 'block' ? 'block' : 'booking') as 'booking' | 'block',
+      refId: String(l.refId),
+      label: l.label ? String(l.label) : undefined,
+      status: l.status ? (l.status as BookingStatus) : undefined,
+      source: l.source ? (l.source as BookingSource) : undefined,
+    };
+
+    if (rk === 'wing_a' || rk === 'wing_b') {
+      out.push({ ...base, resourceKey: rk });
+    } else {
+      out.push({ ...base, resourceKey: 'wing_a' });
+      out.push({ ...base, resourceKey: 'wing_b' });
+    }
+  }
+
+  return out;
 }
 
 async function generateNextReference(
@@ -237,7 +322,6 @@ async function generateNextReference(
       return candidate;
     }
 
-    // Counter fell behind existing references — self-heal past the highest existing sequence
     const existingRefs = await bookings
       .find({}, { projection: { reference: 1, _id: 0 } })
       .toArray();
@@ -256,19 +340,107 @@ async function generateNextReference(
     );
   }
 
-  // Ultimate collision-free fallback
   const suffix = Math.floor(10000 + Math.random() * 89999);
   return `MTV-${year}-${suffix}`;
 }
 
+function buildUnitPlans(
+  inventoryMode: InventoryMode,
+  preferredUnit?: VillaUnitKey | 'auto',
+  existingUnit?: VillaUnitKey
+): VillaUnitKey[][] {
+  if (inventoryMode === 'entire_villa') {
+    return [['wing_a', 'wing_b']];
+  }
+  if (preferredUnit === 'wing_a') return [['wing_a']];
+  if (preferredUnit === 'wing_b') return [['wing_b']];
+  if (existingUnit === 'wing_b') return [['wing_b'], ['wing_a']];
+  return [['wing_a'], ['wing_b']];
+}
+
+async function computeConflictDates(
+  db: Awaited<ReturnType<typeof getDb>>,
+  lockedDates: string[],
+  inventoryMode: InventoryMode,
+  preferredUnit?: VillaUnitKey | 'auto',
+  excludeRefId?: ObjectId
+): Promise<{ conflictDates: string[]; error: string }> {
+  const filter: Record<string, unknown> = { date: { $in: lockedDates } };
+  if (excludeRefId) {
+    filter.refId = { $ne: excludeRefId };
+  }
+  const existing = await db
+    .collection('night_locks')
+    .find(filter, { projection: { resourceKey: 1, date: 1, _id: 0 } })
+    .toArray();
+
+  const lockedA = new Set<string>();
+  const lockedB = new Set<string>();
+  for (const e of existing) {
+    const d = String(e.date);
+    const rk = String(e.resourceKey);
+    if (rk === 'wing_a') lockedA.add(d);
+    else if (rk === 'wing_b') lockedB.add(d);
+    else {
+      lockedA.add(d);
+      lockedB.add(d);
+    }
+  }
+
+  let conflictDates: string[] = [];
+  if (inventoryMode === 'entire_villa') {
+    conflictDates = lockedDates.filter((d) => lockedA.has(d) || lockedB.has(d));
+  } else if (preferredUnit === 'wing_a') {
+    conflictDates = lockedDates.filter((d) => lockedA.has(d));
+  } else if (preferredUnit === 'wing_b') {
+    conflictDates = lockedDates.filter((d) => lockedB.has(d));
+  } else {
+    // Both wings booked on those dates
+    conflictDates = lockedDates.filter((d) => lockedA.has(d) && lockedB.has(d));
+  }
+
+  const readable = conflictDates.slice(0, 4).map(formatDisplayDate).join(', ');
+
+  if (conflictDates.length > 0) {
+    const scopeHint =
+      inventoryMode === 'entire_villa'
+        ? 'The entire villa is not fully free on'
+        : preferredUnit === 'wing_a'
+        ? 'Room 1 (Wing A) is already occupied on'
+        : preferredUnit === 'wing_b'
+        ? 'Room 2 (Wing B) is already occupied on'
+        : 'Both rooms are already booked or blocked on';
+    return {
+      conflictDates,
+      error: `${scopeHint}: ${readable}${
+        conflictDates.length > 4 ? ` (+${conflictDates.length - 4} more)` : ''
+      }. Please pick different dates.`,
+    };
+  }
+
+  // Split-room gap case (Wing A busy on night 1, Wing B busy on night 2 => no single continuous room)
+  if (inventoryMode === 'single_wing') {
+    return {
+      conflictDates: lockedDates.filter((d) => lockedA.has(d) || lockedB.has(d)),
+      error:
+        'No single room is continuously available across all selected nights (Room 1 and Room 2 are occupied on different nights). Please adjust your dates.',
+    };
+  }
+
+  return {
+    conflictDates: [],
+    error: 'Those dates were just reserved by another guest. Please pick different dates.',
+  };
+}
+
 /**
- * Atomically creates a booking and locks every occupied night inside a MongoDB ACID transaction.
- * Guarantees ZERO double bookings or overlapping dates under any concurrency.
+ * Atomically creates a booking and locks either:
+ * - BOTH wing_a + wing_b (for Entire Twin Villa), OR
+ * - ONE available wing (wing_a or wing_b) for Private Twin Wing (allowing 2 separate room bookings on the same night!).
  */
 export async function createAtomicBooking(
   input: CreateBookingInput
 ): Promise<BookingEngineResult<BookingDoc>> {
-  // Basic format validation before opening database connection
   if (!isValidISODate(input.checkIn) || !isValidISODate(input.checkOut)) {
     return {
       ok: false,
@@ -354,6 +526,7 @@ export async function createAtomicBooking(
     };
   }
 
+  const inventoryMode = inferInventoryMode(pkgDoc);
   const pkg: VillaPackageDoc = {
     id: String(pkgDoc._id),
     slug: String(pkgDoc.slug),
@@ -367,6 +540,7 @@ export async function createAtomicBooking(
     shortDesc: String(pkgDoc.shortDesc ?? ''),
     description: String(pkgDoc.description ?? ''),
     tags: Array.isArray(pkgDoc.tags) ? (pkgDoc.tags as string[]) : [],
+    inventoryMode,
     active: Boolean(pkgDoc.active),
     sortOrder: Number(pkgDoc.sortOrder ?? 0),
   };
@@ -413,128 +587,127 @@ export async function createAtomicBooking(
   const source: BookingSource = input.source || (input.isAdminAction ? 'manual' : 'website');
   const currency = settings?.currency || 'LKR';
   const nowISO = new Date().toISOString();
-  const bookingId = new ObjectId();
-
-  // Generate guaranteed-unique reference outside transaction so rollbacks never stall the sequence
   const reference = await generateNextReference(db);
 
-  // Execute atomic multi-document transaction
-  const mongoSession = client.startSession();
-  try {
-    let createdDoc: Record<string, unknown> | null = null;
+  const unitPlans = buildUnitPlans(inventoryMode, input.preferredUnit);
+  let lastConflict = false;
 
-    await mongoSession.withTransaction(async () => {
-      // Only lock nights if status is active (not created as cancelled)
-      if (finalStatus !== 'cancelled') {
-        const lockDocs = lockedDates.map((date) => ({
-          resourceKey: VILLA_RESOURCE_KEY,
-          date,
-          lockType: 'booking',
-          refId: bookingId,
+  for (const targetUnits of unitPlans) {
+    const bookingId = new ObjectId();
+    const mongoSession = client.startSession();
+    try {
+      let createdDoc: Record<string, unknown> | null = null;
+
+      await mongoSession.withTransaction(async () => {
+        if (finalStatus !== 'cancelled') {
+          const lockDocs = targetUnits.flatMap((unitKey) =>
+            lockedDates.map((date) => ({
+              resourceKey: unitKey,
+              date,
+              lockType: 'booking',
+              refId: bookingId,
+              reference,
+              label: input.guestName.trim(),
+              status: finalStatus,
+              source,
+              createdAt: nowISO,
+            }))
+          );
+
+          await db
+            .collection('night_locks')
+            .insertMany(lockDocs, { ordered: true, session: mongoSession });
+        }
+
+        const advancePaid = Math.max(0, Number(input.advancePaid) || 0);
+        let paymentStatus: PaymentStatus = input.paymentStatus || 'unpaid';
+        if (input.isAdminAction && !input.paymentStatus && finalTotal !== null) {
+          if (advancePaid >= finalTotal && finalTotal > 0) paymentStatus = 'paid';
+          else if (advancePaid > 0) paymentStatus = 'partial';
+        }
+
+        const doc = {
+          _id: bookingId,
           reference,
-          label: input.guestName.trim(),
+          packageSlug: pkg.slug,
+          packageName: pkg.name,
+          inventoryMode,
+          assignedUnits: targetUnits,
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          nights: lockedDates.length,
+          lockedDates: finalStatus === 'cancelled' ? [] : lockedDates,
+          adults,
+          children,
+          guestName: input.guestName.trim(),
+          guestEmail: (input.guestEmail || '').trim(),
+          guestPhone: input.guestPhone.trim(),
+          guestCountry: (input.guestCountry || '').trim(),
+          arrivalTime: (input.arrivalTime || '').trim(),
+          specialRequests: (input.specialRequests || '').trim(),
+          adminNotes: (input.adminNotes || '').trim(),
+          nightlyRate: pricing.effectiveNightlyRate,
+          subtotal: pricing.subtotal,
+          discount,
+          totalAmount: finalTotal,
+          advancePaid,
+          currency,
+          paymentStatus,
+          paymentMethod: input.paymentMethod || 'cash',
           status: finalStatus,
           source,
           createdAt: nowISO,
-        }));
+          updatedAt: nowISO,
+        };
 
-        // Unique index { resourceKey: 1, date: 1 } guarantees ZERO overlap atomically
-        await db
-          .collection('night_locks')
-          .insertMany(lockDocs, { ordered: true, session: mongoSession });
+        await db.collection('bookings').insertOne(doc, { session: mongoSession });
+        createdDoc = doc;
+      });
+
+      if (createdDoc) {
+        return { ok: true, data: serializeBooking(createdDoc) };
       }
-
-      const advancePaid = Math.max(0, Number(input.advancePaid) || 0);
-      let paymentStatus: PaymentStatus = input.paymentStatus || 'unpaid';
-      if (input.isAdminAction && !input.paymentStatus && finalTotal !== null) {
-        if (advancePaid >= finalTotal && finalTotal > 0) paymentStatus = 'paid';
-        else if (advancePaid > 0) paymentStatus = 'partial';
+    } catch (err) {
+      if (isNightLockConflictError(err)) {
+        lastConflict = true;
+        // Try next candidate wing (e.g. wing_a busy -> try wing_b!)
+        continue;
       }
-
-      const doc = {
-        _id: bookingId,
-        reference,
-        packageSlug: pkg.slug,
-        packageName: pkg.name,
-        checkIn: input.checkIn,
-        checkOut: input.checkOut,
-        nights: lockedDates.length,
-        lockedDates: finalStatus === 'cancelled' ? [] : lockedDates,
-        adults,
-        children,
-        guestName: input.guestName.trim(),
-        guestEmail: (input.guestEmail || '').trim(),
-        guestPhone: input.guestPhone.trim(),
-        guestCountry: (input.guestCountry || '').trim(),
-        arrivalTime: (input.arrivalTime || '').trim(),
-        specialRequests: (input.specialRequests || '').trim(),
-        adminNotes: (input.adminNotes || '').trim(),
-        nightlyRate: pricing.effectiveNightlyRate,
-        subtotal: pricing.subtotal,
-        discount,
-        totalAmount: finalTotal,
-        advancePaid,
-        currency,
-        paymentStatus,
-        paymentMethod: input.paymentMethod || 'cash',
-        status: finalStatus,
-        source,
-        createdAt: nowISO,
-        updatedAt: nowISO,
-      };
-
-      await db.collection('bookings').insertOne(doc, { session: mongoSession });
-      createdDoc = doc;
-    });
-
-    if (!createdDoc) {
+      console.error('[createAtomicBooking] Error:', err);
       return {
         ok: false,
         code: 'SERVER_ERROR',
-        error: 'Reservation could not be saved. Please try again.',
+        error: 'Unable to complete booking right now. Please try again.',
       };
+    } finally {
+      await mongoSession.endSession();
     }
+  }
 
-    return { ok: true, data: serializeBooking(createdDoc) };
-  } catch (err) {
-    if (isNightLockConflictError(err)) {
-      const existing = await db
-        .collection('night_locks')
-        .find(
-          { resourceKey: VILLA_RESOURCE_KEY, date: { $in: lockedDates } },
-          { projection: { date: 1, _id: 0 } }
-        )
-        .sort({ date: 1 })
-        .toArray();
-      const conflictDates = existing.map((e) => String(e.date));
-      const readable = conflictDates.slice(0, 4).map(formatDisplayDate).join(', ');
-      return {
-        ok: false,
-        code: 'DATE_CONFLICT',
-        conflictDates,
-        error:
-          conflictDates.length > 0
-            ? `Sorry, these night(s) are already booked or blocked: ${readable}${
-                conflictDates.length > 4 ? ` (+${conflictDates.length - 4} more)` : ''
-              }. Please pick different dates.`
-            : 'Those dates were just reserved by another guest. Please pick different dates.',
-      };
-    }
-    console.error('[createAtomicBooking] Error:', err);
+  if (lastConflict) {
+    const { conflictDates, error } = await computeConflictDates(
+      db,
+      lockedDates,
+      inventoryMode,
+      input.preferredUnit
+    );
     return {
       ok: false,
-      code: 'SERVER_ERROR',
-      error: 'Unable to complete booking right now. Please try again.',
+      code: 'DATE_CONFLICT',
+      conflictDates,
+      error,
     };
-  } finally {
-    await mongoSession.endSession();
   }
+
+  return {
+    ok: false,
+    code: 'SERVER_ERROR',
+    error: 'Reservation could not be saved. Please try again.',
+  };
 }
 
 /**
- * Atomically updates a booking (dates, status, payment, guest info).
- * - Moving to 'cancelled' releases its night_locks immediately.
- * - Changing dates or reactivating from 'cancelled' verifies zero conflicts via unique index inside a transaction.
+ * Atomically updates a booking (dates, package, assigned room, status, payment, guest info).
  */
 export async function updateBookingAtomic(
   input: UpdateBookingInput
@@ -543,14 +716,25 @@ export async function updateBookingAtomic(
     return { ok: false, code: 'NOT_FOUND', error: 'Invalid booking ID.' };
   }
 
-  const { client, db } = await getRawDbAndClient();
-  const bookingObjId = new ObjectId(input.bookingId);
+  let client: Awaited<ReturnType<typeof getRawDbAndClient>>['client'];
+  let db: Awaited<ReturnType<typeof getRawDbAndClient>>['db'];
+  let existing: Record<string, unknown> | null;
 
-  const existing = await db.collection('bookings').findOne({ _id: bookingObjId });
+  try {
+    const conn = await getRawDbAndClient();
+    client = conn.client;
+    db = conn.db;
+    existing = await db.collection('bookings').findOne({ _id: new ObjectId(input.bookingId) });
+  } catch (err) {
+    console.error('[updateBookingAtomic] Connection Error:', err);
+    return { ok: false, code: 'SERVER_ERROR', error: 'Temporary database connection issue. Please try again.' };
+  }
+
   if (!existing) {
     return { ok: false, code: 'NOT_FOUND', error: 'Booking not found.' };
   }
 
+  const bookingObjId = new ObjectId(input.bookingId);
   const nextCheckIn = input.checkIn ?? String(existing.checkIn);
   const nextCheckOut = input.checkOut ?? String(existing.checkOut);
   const nextStatus: BookingStatus = input.status ?? (existing.status as BookingStatus);
@@ -571,7 +755,11 @@ export async function updateBookingAtomic(
     };
   }
 
-  const nextDiscount = input.discount !== undefined ? Math.max(0, Number(input.discount) || 0) : Number(existing.discount ?? 0);
+  const nextDiscount =
+    input.discount !== undefined
+      ? Math.max(0, Number(input.discount) || 0)
+      : Number(existing.discount ?? 0);
+
   const datesOrPkgChanged =
     nextCheckIn !== String(existing.checkIn) ||
     nextCheckOut !== String(existing.checkOut) ||
@@ -579,18 +767,26 @@ export async function updateBookingAtomic(
     nextDiscount !== Number(existing.discount ?? 0);
 
   let nextPackageName = String(existing.packageName);
+  let nextInventoryMode = inferInventoryMode({
+    inventoryMode: existing.inventoryMode,
+    slug: nextPackageSlug,
+  });
   let nextNightlyRate = existing.nightlyRate === null ? null : Number(existing.nightlyRate);
   let nextSubtotal = existing.subtotal === null ? null : Number(existing.subtotal);
   let nextTotalAmount = existing.totalAmount === null ? null : Number(existing.totalAmount);
 
-  if (datesOrPkgChanged) {
-    const [pkgDoc, seasonalDocs] = await Promise.all([
-      db.collection('packages').findOne({ slug: nextPackageSlug }),
-      db.collection('seasonal_rates').find({ active: true }).toArray(),
-    ]);
+  const [pkgDoc, seasonalDocs] = await Promise.all([
+    db.collection('packages').findOne({ slug: nextPackageSlug }),
+    datesOrPkgChanged
+      ? db.collection('seasonal_rates').find({ active: true }).toArray()
+      : Promise.resolve([]),
+  ]);
 
-    if (pkgDoc) {
-      nextPackageName = String(pkgDoc.name);
+  if (pkgDoc) {
+    nextPackageName = String(pkgDoc.name);
+    nextInventoryMode = inferInventoryMode(pkgDoc as Record<string, unknown>);
+
+    if (datesOrPkgChanged) {
       const baseRate = pkgDoc.rate === null || pkgDoc.rate === undefined ? null : Number(pkgDoc.rate);
       const seasonalRates: SeasonalRateDoc[] = seasonalDocs.map((s) => ({
         id: String(s._id),
@@ -619,108 +815,118 @@ export async function updateBookingAtomic(
     nextTotalAmount = input.customTotalAmount;
   }
 
+  const existingUnits = parseAssignedUnits(existing.assignedUnits, nextInventoryMode);
+  const preferredExistingSingle = existingUnits.length === 1 ? existingUnits[0] : undefined;
+  const unitPlans =
+    nextStatus === 'cancelled'
+      ? [existingUnits]
+      : buildUnitPlans(nextInventoryMode, input.preferredUnit, preferredExistingSingle);
+
   const nowISO = new Date().toISOString();
-  const mongoSession = client.startSession();
+  let lastConflict = false;
 
-  try {
-    let updatedDoc: Record<string, unknown> | null = null;
+  for (const targetUnits of unitPlans) {
+    const mongoSession = client.startSession();
+    try {
+      let updatedDoc: Record<string, unknown> | null = null;
 
-    await mongoSession.withTransaction(async () => {
-      // Remove existing locks for this booking first inside the transaction
-      await db
-        .collection('night_locks')
-        .deleteMany({ refId: bookingObjId }, { session: mongoSession });
-
-      // If booking remains active (not cancelled), acquire all target night locks atomically
-      if (nextStatus !== 'cancelled') {
-        const lockDocs = nextNights.map((date) => ({
-          resourceKey: VILLA_RESOURCE_KEY,
-          date,
-          lockType: 'booking',
-          refId: bookingObjId,
-          reference: String(existing.reference),
-          label: nextGuestName,
-          status: nextStatus,
-          source: nextSource,
-          createdAt: nowISO,
-        }));
-
+      await mongoSession.withTransaction(async () => {
         await db
           .collection('night_locks')
-          .insertMany(lockDocs, { ordered: true, session: mongoSession });
+          .deleteMany({ refId: bookingObjId }, { session: mongoSession });
+
+        if (nextStatus !== 'cancelled') {
+          const lockDocs = targetUnits.flatMap((unitKey) =>
+            nextNights.map((date) => ({
+              resourceKey: unitKey,
+              date,
+              lockType: 'booking',
+              refId: bookingObjId,
+              reference: String(existing!.reference),
+              label: nextGuestName,
+              status: nextStatus,
+              source: nextSource,
+              createdAt: nowISO,
+            }))
+          );
+
+          await db
+            .collection('night_locks')
+            .insertMany(lockDocs, { ordered: true, session: mongoSession });
+        }
+
+        const updateFields = {
+          packageSlug: nextPackageSlug,
+          packageName: nextPackageName,
+          inventoryMode: nextInventoryMode,
+          assignedUnits: targetUnits,
+          checkIn: nextCheckIn,
+          checkOut: nextCheckOut,
+          nights: nextNights.length,
+          lockedDates: nextStatus === 'cancelled' ? [] : nextNights,
+          adults: input.adults !== undefined ? Math.max(1, Math.floor(input.adults)) : Number(existing!.adults),
+          children: input.children !== undefined ? Math.max(0, Math.floor(input.children)) : Number(existing!.children ?? 0),
+          guestName: nextGuestName,
+          guestEmail: input.guestEmail !== undefined ? input.guestEmail.trim() : String(existing!.guestEmail ?? ''),
+          guestPhone: input.guestPhone !== undefined ? input.guestPhone.trim() : String(existing!.guestPhone ?? ''),
+          guestCountry: input.guestCountry !== undefined ? input.guestCountry.trim() : String(existing!.guestCountry ?? ''),
+          arrivalTime: input.arrivalTime !== undefined ? input.arrivalTime.trim() : String(existing!.arrivalTime ?? ''),
+          specialRequests: input.specialRequests !== undefined ? input.specialRequests.trim() : String(existing!.specialRequests ?? ''),
+          adminNotes: input.adminNotes !== undefined ? input.adminNotes.trim() : String(existing!.adminNotes ?? ''),
+          nightlyRate: nextNightlyRate,
+          subtotal: nextSubtotal,
+          discount: nextDiscount,
+          totalAmount: nextTotalAmount,
+          advancePaid: input.advancePaid !== undefined ? Math.max(0, Number(input.advancePaid) || 0) : Number(existing!.advancePaid ?? 0),
+          paymentStatus: input.paymentStatus ?? (existing!.paymentStatus as PaymentStatus),
+          paymentMethod: input.paymentMethod ?? (existing!.paymentMethod as PaymentMethod),
+          status: nextStatus,
+          source: nextSource,
+          updatedAt: nowISO,
+        };
+
+        const res = await db
+          .collection('bookings')
+          .findOneAndUpdate(
+            { _id: bookingObjId },
+            { $set: updateFields },
+            { returnDocument: 'after', session: mongoSession }
+          );
+        updatedDoc = res as Record<string, unknown> | null;
+      });
+
+      if (updatedDoc) {
+        return { ok: true, data: serializeBooking(updatedDoc) };
       }
-
-      const updateFields = {
-        packageSlug: nextPackageSlug,
-        packageName: nextPackageName,
-        checkIn: nextCheckIn,
-        checkOut: nextCheckOut,
-        nights: nextNights.length,
-        lockedDates: nextStatus === 'cancelled' ? [] : nextNights,
-        adults: input.adults !== undefined ? Math.max(1, Math.floor(input.adults)) : Number(existing.adults),
-        children: input.children !== undefined ? Math.max(0, Math.floor(input.children)) : Number(existing.children ?? 0),
-        guestName: nextGuestName,
-        guestEmail: input.guestEmail !== undefined ? input.guestEmail.trim() : String(existing.guestEmail ?? ''),
-        guestPhone: input.guestPhone !== undefined ? input.guestPhone.trim() : String(existing.guestPhone ?? ''),
-        guestCountry: input.guestCountry !== undefined ? input.guestCountry.trim() : String(existing.guestCountry ?? ''),
-        arrivalTime: input.arrivalTime !== undefined ? input.arrivalTime.trim() : String(existing.arrivalTime ?? ''),
-        specialRequests: input.specialRequests !== undefined ? input.specialRequests.trim() : String(existing.specialRequests ?? ''),
-        adminNotes: input.adminNotes !== undefined ? input.adminNotes.trim() : String(existing.adminNotes ?? ''),
-        nightlyRate: nextNightlyRate,
-        subtotal: nextSubtotal,
-        discount: nextDiscount,
-        totalAmount: nextTotalAmount,
-        advancePaid: input.advancePaid !== undefined ? Math.max(0, Number(input.advancePaid) || 0) : Number(existing.advancePaid ?? 0),
-        paymentStatus: input.paymentStatus ?? (existing.paymentStatus as PaymentStatus),
-        paymentMethod: input.paymentMethod ?? (existing.paymentMethod as PaymentMethod),
-        status: nextStatus,
-        source: nextSource,
-        updatedAt: nowISO,
-      };
-
-      const res = await db
-        .collection('bookings')
-        .findOneAndUpdate(
-          { _id: bookingObjId },
-          { $set: updateFields },
-          { returnDocument: 'after', session: mongoSession }
-        );
-      updatedDoc = res as Record<string, unknown> | null;
-    });
-
-    if (!updatedDoc) {
-      return { ok: false, code: 'NOT_FOUND', error: 'Booking update failed.' };
+    } catch (err) {
+      if (isNightLockConflictError(err)) {
+        lastConflict = true;
+        continue;
+      }
+      console.error('[updateBookingAtomic] Error:', err);
+      return { ok: false, code: 'SERVER_ERROR', error: 'Unable to update booking.' };
+    } finally {
+      await mongoSession.endSession();
     }
-
-    return { ok: true, data: serializeBooking(updatedDoc) };
-  } catch (err) {
-    if (isNightLockConflictError(err)) {
-      const existingConflicts = await db
-        .collection('night_locks')
-        .find(
-          {
-            resourceKey: VILLA_RESOURCE_KEY,
-            date: { $in: nextNights },
-            refId: { $ne: bookingObjId },
-          },
-          { projection: { date: 1, _id: 0 } }
-        )
-        .sort({ date: 1 })
-        .toArray();
-      const conflictDates = existingConflicts.map((c) => String(c.date));
-      const readable = conflictDates.slice(0, 4).map(formatDisplayDate).join(', ');
-      return {
-        ok: false,
-        code: 'DATE_CONFLICT',
-        conflictDates,
-        error: `Cannot update dates/status — conflict on night(s): ${readable}. Original booking remains unchanged.`,
-      };
-    }
-    console.error('[updateBookingAtomic] Error:', err);
-    return { ok: false, code: 'SERVER_ERROR', error: 'Unable to update booking.' };
-  } finally {
-    await mongoSession.endSession();
   }
+
+  if (lastConflict) {
+    const { conflictDates, error } = await computeConflictDates(
+      db,
+      nextNights,
+      nextInventoryMode,
+      input.preferredUnit,
+      bookingObjId
+    );
+    return {
+      ok: false,
+      code: 'DATE_CONFLICT',
+      conflictDates,
+      error: `Cannot update dates/room — ${error} Original booking remains unchanged.`,
+    };
+  }
+
+  return { ok: false, code: 'NOT_FOUND', error: 'Booking update failed.' };
 }
 
 export async function deleteBookingAtomic(bookingId: string): Promise<BookingEngineResult<{ id: string }>> {
@@ -745,8 +951,7 @@ export async function deleteBookingAtomic(bookingId: string): Promise<BookingEng
 }
 
 /**
- * Atomically blocks a date range (for maintenance, owner use, or external OTA sync).
- * Fails cleanly with conflict dates if any night is already reserved or blocked.
+ * Atomically blocks a date range for either the Entire Villa (both rooms) or a single wing (Room 1 or Room 2).
  */
 export async function createDateBlockAtomic(
   input: CreateDateBlockInput
@@ -763,6 +968,9 @@ export async function createDateBlockAtomic(
     };
   }
 
+  const scope: BlockScope = input.scope || 'entire_villa';
+  const assignedUnits = unitsForBlockScope(scope);
+
   const { client, db } = await getRawDbAndClient();
   const blockId = new ObjectId();
   const nowISO = new Date().toISOString();
@@ -777,19 +985,23 @@ export async function createDateBlockAtomic(
       lockedDates,
       reason: input.reason.trim() || 'Blocked by Admin',
       blockType: input.blockType,
+      scope,
+      assignedUnits,
       notes: (input.notes || '').trim(),
       createdAt: nowISO,
     };
 
     await mongoSession.withTransaction(async () => {
-      const lockDocs = lockedDates.map((date) => ({
-        resourceKey: VILLA_RESOURCE_KEY,
-        date,
-        lockType: 'block',
-        refId: blockId,
-        label: doc.reason,
-        createdAt: nowISO,
-      }));
+      const lockDocs = assignedUnits.flatMap((unitKey) =>
+        lockedDates.map((date) => ({
+          resourceKey: unitKey,
+          date,
+          lockType: 'block',
+          refId: blockId,
+          label: doc.reason,
+          createdAt: nowISO,
+        }))
+      );
       await db
         .collection('night_locks')
         .insertMany(lockDocs, { ordered: true, session: mongoSession });
@@ -802,12 +1014,12 @@ export async function createDateBlockAtomic(
       const existing = await db
         .collection('night_locks')
         .find(
-          { resourceKey: VILLA_RESOURCE_KEY, date: { $in: lockedDates } },
+          { resourceKey: { $in: assignedUnits }, date: { $in: lockedDates } },
           { projection: { date: 1, _id: 0 } }
         )
         .sort({ date: 1 })
         .toArray();
-      const conflictDates = existing.map((e) => String(e.date));
+      const conflictDates = Array.from(new Set(existing.map((e) => String(e.date))));
       return {
         ok: false,
         code: 'DATE_CONFLICT',

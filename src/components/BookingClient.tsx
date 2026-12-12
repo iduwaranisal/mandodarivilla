@@ -17,16 +17,26 @@ import {
 } from 'lucide-react';
 import { submitPublicBookingAction } from '@/actions/booking';
 import {
+  findNextAvailableRangeForMode,
+  formatUnitsBadge,
+  getMaxCheckoutForCheckIn,
+  getNightAvailability,
+  isRangeAvailableForMode,
+  toUnitLockSets,
+  type UnitLockSets,
+} from '@/lib/availability';
+import {
   addDaysISO,
   calculateStayPricing,
-  expandNightDates,
   formatDisplayDate,
   formatShortDate,
 } from '@/lib/dates';
 import type {
   BookingDoc,
+  InventoryMode,
   SeasonalRateDoc,
   SiteSettings,
+  UnitLocksMap,
   VillaPackageDoc,
 } from '@/types/villa';
 
@@ -45,34 +55,6 @@ function getMonthMeta(year: number, monthIndex: number) {
   return { firstDay, daysInMonth };
 }
 
-function findNextAvailableRange(
-  todayISO: string,
-  lockedSet: Set<string>,
-  desiredNights = 2
-): { checkIn: string; checkOut: string } {
-  for (let offset = 1; offset <= 180; offset++) {
-    const start = addDaysISO(todayISO, offset);
-    let ok = true;
-    for (let n = 0; n < desiredNights; n++) {
-      if (lockedSet.has(addDaysISO(start, n))) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) {
-      return { checkIn: start, checkOut: addDaysISO(start, desiredNights) };
-    }
-  }
-  // Fallback: single available night
-  for (let offset = 1; offset <= 180; offset++) {
-    const start = addDaysISO(todayISO, offset);
-    if (!lockedSet.has(start)) {
-      return { checkIn: start, checkOut: addDaysISO(start, 1) };
-    }
-  }
-  return { checkIn: addDaysISO(todayISO, 1), checkOut: addDaysISO(todayISO, 2) };
-}
-
 interface RangeCalendarProps {
   viewYear: number;
   viewMonth: number;
@@ -80,7 +62,8 @@ interface RangeCalendarProps {
   checkInISO: string;
   checkOutISO: string | null;
   selectionStep: 'checkin' | 'checkout';
-  lockedSet: Set<string>;
+  inventoryMode: InventoryMode;
+  unitLockSets: UnitLockSets;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onSelectDate: (iso: string) => void;
@@ -95,7 +78,8 @@ function SingleRangeCalendar({
   checkInISO,
   checkOutISO,
   selectionStep,
-  lockedSet,
+  inventoryMode,
+  unitLockSets,
   onPrevMonth,
   onNextMonth,
   onSelectDate,
@@ -107,26 +91,21 @@ function SingleRangeCalendar({
   const spacers = Array.from({ length: firstDay });
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
-  // Earliest locked night after checkInISO is the furthest valid checkout morning
-  // (e.g. if Dec 23 is booked, guest checking in Dec 20 can check out Dec 23 by 11:00 AM)
-  const firstBlockedAfterCheckIn = useMemo(() => {
-    for (let i = 1; i <= 180; i++) {
-      const d = addDaysISO(checkInISO, i);
-      if (lockedSet.has(d)) return d;
-    }
-    return null;
-  }, [checkInISO, lockedSet]);
+  const maxCheckoutBoundary = useMemo(
+    () => getMaxCheckoutForCheckIn(checkInISO, unitLockSets, inventoryMode),
+    [checkInISO, unitLockSets, inventoryMode]
+  );
 
   const previewEndISO = useMemo(() => {
     if (checkOutISO) return checkOutISO;
     if (selectionStep === 'checkout' && hoverISO && hoverISO > checkInISO) {
-      if (firstBlockedAfterCheckIn && hoverISO > firstBlockedAfterCheckIn) {
-        return firstBlockedAfterCheckIn;
+      if (maxCheckoutBoundary && hoverISO > maxCheckoutBoundary) {
+        return maxCheckoutBoundary;
       }
       return hoverISO;
     }
     return null;
-  }, [checkOutISO, selectionStep, hoverISO, checkInISO, firstBlockedAfterCheckIn]);
+  }, [checkOutISO, selectionStep, hoverISO, checkInISO, maxCheckoutBoundary]);
 
   const isSelectingCheckout = selectionStep === 'checkout' || !checkOutISO;
 
@@ -195,7 +174,9 @@ function SingleRangeCalendar({
           <p className="text-xs text-coastal-gold mt-0.5">
             {isSelectingCheckout
               ? 'Now tap your check-out date on the calendar below'
-              : 'Tap any open date to pick a new check-in date'}
+              : inventoryMode === 'single_wing'
+              ? 'Showing live room availability — 2 separate rooms can be booked per night'
+              : 'Showing full-villa availability — requires both rooms free'}
           </p>
         </div>
 
@@ -248,19 +229,15 @@ function SingleRangeCalendar({
         {days.map((day) => {
           const cellISO = makeISODate(viewYear, viewMonth, day);
           const isPast = cellISO < todayISO;
-          const isBookedNight = lockedSet.has(cellISO);
+          const nightState = getNightAvailability(cellISO, unitLockSets, inventoryMode);
+          const isBookedNight = nightState === 'booked';
+          const isOneRoomLeft = nightState === 'partial';
 
-          // A booked night right after an open check-in run IS selectable as a morning check-out!
+          // The first blocked night after checkIn is selectable as morning check-out (by 11:00 AM)
           const isValidCheckoutBoundary =
             isSelectingCheckout &&
-            isBookedNight &&
-            firstBlockedAfterCheckIn === cellISO &&
-            cellISO > checkInISO;
-
-          const isBlockedDuringCheckout =
-            isSelectingCheckout &&
-            firstBlockedAfterCheckIn !== null &&
-            cellISO > firstBlockedAfterCheckIn &&
+            maxCheckoutBoundary === cellISO &&
+            cellISO > checkInISO &&
             isBookedNight;
 
           const disabled = isPast || (isBookedNight && !isValidCheckoutBoundary);
@@ -274,6 +251,11 @@ function SingleRangeCalendar({
 
           let stateClass =
             'rounded-xl text-sand-light bg-white/[0.03] border border-transparent hover:border-terracotta/60 hover:bg-terracotta/20';
+
+          if (isOneRoomLeft && !isCheckInDay && !isCheckOutDay && !inRange) {
+            stateClass =
+              'rounded-xl text-amber-100 bg-amber-500/12 border border-amber-400/35 hover:border-terracotta hover:bg-terracotta/25';
+          }
 
           if (inRange) {
             stateClass =
@@ -298,7 +280,7 @@ function SingleRangeCalendar({
           if (isValidCheckoutBoundary && !isCheckOutDay) {
             stateClass =
               'rounded-xl bg-lagoon/15 text-emerald-200 border border-dashed border-lagoon/70 hover:bg-lagoon hover:text-white';
-          } else if ((isBookedNight || isBlockedDuringCheckout) && !isCheckOutDay && !isCheckInDay) {
+          } else if (isBookedNight && !isCheckOutDay && !isCheckInDay) {
             stateClass =
               'rounded-xl bg-rose-500/15 text-rose-300/65 line-through border border-rose-400/20';
           }
@@ -315,7 +297,11 @@ function SingleRangeCalendar({
                 isValidCheckoutBoundary
                   ? 'Available for morning check-out (by 11:00 AM)'
                   : isBookedNight
-                  ? 'Unavailable — already reserved or blocked'
+                  ? inventoryMode === 'entire_villa'
+                    ? 'Full villa unavailable (1 or both rooms booked — try Private Twin Wing if 1 room is free)'
+                    : 'Both rooms booked — unavailable'
+                  : isOneRoomLeft
+                  ? '1 room remaining — bookable!'
                   : isPast
                   ? 'Past date'
                   : formatDisplayDate(cellISO)
@@ -345,6 +331,11 @@ function SingleRangeCalendar({
                   OUT
                 </span>
               )}
+              {isOneRoomLeft && !isCheckInDay && !isCheckOutDay && !isValidCheckoutBoundary && (
+                <span className="text-[8px] font-bold leading-none text-amber-300">
+                  1 left
+                </span>
+              )}
               {isBookedNight && !isValidCheckoutBoundary && !isCheckOutDay && (
                 <span className="absolute bottom-1 h-1 w-1 rounded-full bg-rose-400" />
               )}
@@ -363,13 +354,15 @@ function SingleRangeCalendar({
           <span className="h-2.5 w-2.5 rounded-full bg-lagoon" />
           Check-out
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-coastal-gold/40 border border-coastal-gold/60" />
-          Your Stay
-        </span>
+        {inventoryMode === 'single_wing' && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/75" />
+            1 Room Left (Bookable)
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
-          Booked / Unavailable
+          Unavailable
         </span>
       </div>
     </div>
@@ -380,7 +373,7 @@ interface BookingClientProps {
   settings: SiteSettings;
   packages: VillaPackageDoc[];
   seasonalRates: SeasonalRateDoc[];
-  initialLockedDates: string[];
+  initialUnitLocks: UnitLocksMap;
   todayISO: string;
   initialRoomSlug?: string;
   policyNote: string;
@@ -390,18 +383,30 @@ export default function BookingClient({
   settings,
   packages,
   seasonalRates,
-  initialLockedDates,
+  initialUnitLocks,
   todayISO,
   initialRoomSlug,
   policyNote,
 }: BookingClientProps) {
   const router = useRouter();
-  const [lockedDates, setLockedDates] = useState<string[]>(initialLockedDates);
-  const lockedSet = useMemo(() => new Set(lockedDates), [lockedDates]);
+  const [unitLocks, setUnitLocks] = useState<UnitLocksMap>(initialUnitLocks);
+  const unitLockSets = useMemo(() => toUnitLockSets(unitLocks), [unitLocks]);
+
+  const defaultPkg =
+    packages.find((p) => p.slug === initialRoomSlug) ?? packages[0];
+  const [selectedPkg, setSelectedPkg] = useState<VillaPackageDoc>(defaultPkg);
+  const [adults, setAdults] = useState(Math.min(2, defaultPkg?.maxGuests ?? 2));
+  const [children, setChildren] = useState(0);
 
   const initialRange = useMemo(
-    () => findNextAvailableRange(todayISO, new Set(initialLockedDates), 2),
-    [todayISO, initialLockedDates]
+    () =>
+      findNextAvailableRangeForMode(
+        todayISO,
+        toUnitLockSets(initialUnitLocks),
+        defaultPkg?.inventoryMode ?? 'entire_villa',
+        2
+      ),
+    [todayISO, initialUnitLocks, defaultPkg]
   );
 
   const [checkInISO, setCheckInISO] = useState<string>(initialRange.checkIn);
@@ -409,17 +414,10 @@ export default function BookingClient({
   const [selectionStep, setSelectionStep] = useState<'checkin' | 'checkout'>('checkin');
 
   const initInParts = initialRange.checkIn.split('-').map(Number);
-
   const [calendarView, setCalendarView] = useState({
     year: initInParts[0],
     month: initInParts[1] - 1,
   });
-
-  const defaultPkg =
-    packages.find((p) => p.slug === initialRoomSlug) ?? packages[0];
-  const [selectedPkg, setSelectedPkg] = useState<VillaPackageDoc>(defaultPkg);
-  const [adults, setAdults] = useState(Math.min(2, defaultPkg?.maxGuests ?? 2));
-  const [children, setChildren] = useState(0);
 
   // Guest Reservation Form State
   const [guestName, setGuestName] = useState('');
@@ -433,15 +431,12 @@ export default function BookingClient({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<BookingDoc | null>(null);
 
-  const stayDates = useMemo(
-    () => (checkOutISO ? expandNightDates(checkInISO, checkOutISO) : []),
-    [checkInISO, checkOutISO]
-  );
+  const activeInventoryMode: InventoryMode = selectedPkg?.inventoryMode ?? 'entire_villa';
 
-  const hasLocalConflict = useMemo(
-    () => stayDates.some((d) => lockedSet.has(d)),
-    [stayDates, lockedSet]
-  );
+  const hasLocalConflict = useMemo(() => {
+    if (!checkOutISO) return false;
+    return !isRangeAvailableForMode(checkInISO, checkOutISO, unitLockSets, activeInventoryMode);
+  }, [checkInISO, checkOutISO, unitLockSets, activeInventoryMode]);
 
   const pricing = useMemo(
     () =>
@@ -463,12 +458,32 @@ export default function BookingClient({
     return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() };
   };
 
+  const handleSelectPackage = (pkg: VillaPackageDoc) => {
+    setSelectedPkg(pkg);
+    setAdults((a) => Math.min(a, pkg.maxGuests));
+    setErrorMsg(null);
+
+    // If current range conflicts under the newly chosen room/villa mode, jump to next clean dates for this option
+    if (
+      !checkOutISO ||
+      !isRangeAvailableForMode(checkInISO, checkOutISO, unitLockSets, pkg.inventoryMode)
+    ) {
+      const nextClean = findNextAvailableRangeForMode(todayISO, unitLockSets, pkg.inventoryMode, 2);
+      setCheckInISO(nextClean.checkIn);
+      setCheckOutISO(nextClean.checkOut);
+      setSelectionStep('checkin');
+      const [y, m] = nextClean.checkIn.split('-').map(Number);
+      setCalendarView({ year: y, month: m - 1 });
+    }
+  };
+
   const handleSelectDate = (iso: string) => {
     setErrorMsg(null);
+    const nightState = getNightAvailability(iso, unitLockSets, activeInventoryMode);
 
     // Step 1: Picking a new Check-in date
     if (selectionStep === 'checkin' && checkOutISO !== null) {
-      if (lockedSet.has(iso)) return;
+      if (nightState === 'booked') return;
       setCheckInISO(iso);
       setCheckOutISO(null);
       setSelectionStep('checkout');
@@ -477,20 +492,15 @@ export default function BookingClient({
 
     // Step 2: Picking Check-out date
     if (iso <= checkInISO) {
-      // Tapping an earlier open date smoothly starts a new check-in there
-      if (lockedSet.has(iso)) return;
+      if (nightState === 'booked') return;
       setCheckInISO(iso);
       setCheckOutISO(null);
       setSelectionStep('checkout');
       return;
     }
 
-    // Check whether [checkInISO, iso) crosses any booked night
-    const candidateNights = expandNightDates(checkInISO, iso);
-    const crossesLocked = candidateNights.some((d) => lockedSet.has(d));
-    if (crossesLocked) {
-      // If user clicked an open date beyond a booked gap, start fresh check-in there!
-      if (!lockedSet.has(iso)) {
+    if (!isRangeAvailableForMode(checkInISO, iso, unitLockSets, activeInventoryMode)) {
+      if (nightState !== 'booked') {
         setCheckInISO(iso);
         setCheckOutISO(null);
         setSelectionStep('checkout');
@@ -503,7 +513,7 @@ export default function BookingClient({
   };
 
   const handleResetDates = () => {
-    const clean = findNextAvailableRange(todayISO, lockedSet, 2);
+    const clean = findNextAvailableRangeForMode(todayISO, unitLockSets, activeInventoryMode, 2);
     setCheckInISO(clean.checkIn);
     setCheckOutISO(clean.checkOut);
     setSelectionStep('checkin');
@@ -523,7 +533,7 @@ export default function BookingClient({
     }
 
     if (hasLocalConflict) {
-      setErrorMsg('Your selected date range includes unavailable nights. Please choose open dates.');
+      setErrorMsg('Your selected date range is unavailable for this stay option. Please pick open dates.');
       return;
     }
 
@@ -544,14 +554,25 @@ export default function BookingClient({
 
       if (!res.ok) {
         setErrorMsg(res.error);
-        if (res.conflictDates && res.conflictDates.length > 0) {
-          setLockedDates((prev) => Array.from(new Set([...prev, ...res.conflictDates!])));
-        }
         router.refresh();
         return;
       }
 
-      setLockedDates((prev) => Array.from(new Set([...prev, ...res.data.lockedDates])));
+      // Immediately update local wing locks state for the assigned room(s)
+      setUnitLocks((prev) => {
+        const nextA = new Set(prev.wing_a);
+        const nextB = new Set(prev.wing_b);
+        for (const u of res.data.assignedUnits) {
+          for (const d of res.data.lockedDates) {
+            if (u === 'wing_a') nextA.add(d);
+            if (u === 'wing_b') nextB.add(d);
+          }
+        }
+        return {
+          wing_a: Array.from(nextA).sort(),
+          wing_b: Array.from(nextB).sort(),
+        };
+      });
       setConfirmedBooking(res.data);
       router.refresh();
     });
@@ -567,12 +588,13 @@ export default function BookingClient({
 
   // Confirmed Booking Success View
   if (confirmedBooking) {
+    const unitLabel = formatUnitsBadge(confirmedBooking.assignedUnits);
     const waConfirmMsg = [
       `Hello ${settings.name}!`,
       `I have just submitted a reservation on your website:`,
       `Booking Ref: ${confirmedBooking.reference}`,
       `Guest: ${confirmedBooking.guestName}`,
-      `Package: ${confirmedBooking.packageName}`,
+      `Package: ${confirmedBooking.packageName} (${unitLabel})`,
       `Check-in: ${formatDisplayDate(confirmedBooking.checkIn)} (${settings.checkInWindow})`,
       `Check-out: ${formatDisplayDate(confirmedBooking.checkOut)} (${settings.checkOutWindow})`,
       `Stay: ${confirmedBooking.nights} night(s) • ${confirmedBooking.adults} adult(s)${
@@ -604,7 +626,7 @@ export default function BookingClient({
         </div>
 
         <p className="text-sm text-sand-light/80 leading-relaxed mb-6">
-          Your dates are now <strong className="text-white">exclusively locked</strong> in our system so no other guest can double-book your stay. Please save your reference number below.
+          Your <strong className="text-white">{unitLabel}</strong> is now exclusively locked in our live system so no other guest can double-book your stay.
         </p>
 
         <div className="rounded-2xl border border-terracotta/35 bg-ocean-deep/70 p-5 mb-6">
@@ -621,6 +643,7 @@ export default function BookingClient({
             <div>
               <span className="block text-xs text-sand-light/60">Villa Option</span>
               <span className="font-semibold text-white">{confirmedBooking.packageName}</span>
+              <span className="block text-xs text-coastal-gold mt-0.5">{unitLabel}</span>
             </div>
             <div>
               <span className="block text-xs text-sand-light/60">Guests</span>
@@ -667,7 +690,12 @@ export default function BookingClient({
           <button
             type="button"
             onClick={() => {
-              const nextClean = findNextAvailableRange(todayISO, lockedSet, 2);
+              const nextClean = findNextAvailableRangeForMode(
+                todayISO,
+                unitLockSets,
+                activeInventoryMode,
+                2
+              );
               setCheckInISO(nextClean.checkIn);
               setCheckOutISO(nextClean.checkOut);
               setSelectionStep('checkin');
@@ -700,19 +728,18 @@ export default function BookingClient({
       : `Rate: Direct Quote`,
   ].join('\n');
   const waInquiryUrl = `${settings.whatsappUrl}&text=${encodeURIComponent(waInquiryMsg)}`;
-
   const hasSeasonalOverride = pricing.breakdown.some((b) => Boolean(b.label));
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Left Column: Calendars + Stay Option + Guest Details Form */}
+      {/* Left Column: Stay Option -> Single Calendar -> Guest Details Form */}
       <div className="lg:col-span-8 flex flex-col gap-7">
         {/* Live Zero-Conflict Availability Badge */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm text-emerald-100">
           <div className="flex items-center gap-2.5">
             <ShieldCheck size={18} className="text-emerald-300 shrink-0" />
             <span>
-              <strong className="text-white">Live Villa Calendar:</strong> Exclusive private pool villa — booked dates are locked in real time to guarantee zero overbookings.
+              <strong className="text-white">Live Room &amp; Villa Availability:</strong> Book the Entire Twin Villa (2 rooms) or an individual Private Twin Wing — synced in real time with zero overbooking.
             </span>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-bold text-emerald-200">
@@ -721,28 +748,11 @@ export default function BookingClient({
           </span>
         </div>
 
-        {/* Single Range Calendar (Check-in & Check-out in one) */}
-        <SingleRangeCalendar
-          viewYear={calendarView.year}
-          viewMonth={calendarView.month}
-          todayISO={todayISO}
-          checkInISO={checkInISO}
-          checkOutISO={checkOutISO}
-          selectionStep={selectionStep}
-          lockedSet={lockedSet}
-          onPrevMonth={() => setCalendarView((v) => stepMonth(v, -1))}
-          onNextMonth={() => setCalendarView((v) => stepMonth(v, 1))}
-          onSelectDate={handleSelectDate}
-          onSetStep={(step) => {
-            setSelectionStep(step);
-            if (step === 'checkout') setCheckOutISO(null);
-          }}
-          onResetDates={handleResetDates}
-        />
-
-        {/* Stay Option Selector */}
+        {/* Step 1: Stay Option Selector (drives calendar availability!) */}
         <div className="rounded-3xl border border-white/10 bg-ocean-card/70 p-6 sm:p-7">
-          <h3 className="font-serif text-2xl font-semibold text-white mb-4">1. Choose Your Stay Option</h3>
+          <h3 className="font-serif text-2xl font-semibold text-white mb-4">
+            1. Choose Your Stay Option
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {packages.map((pkg) => {
               const active = selectedPkg.slug === pkg.slug;
@@ -750,10 +760,7 @@ export default function BookingClient({
                 <button
                   key={pkg.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedPkg(pkg);
-                    setAdults((a) => Math.min(a, pkg.maxGuests));
-                  }}
+                  onClick={() => handleSelectPackage(pkg)}
                   className={`text-left rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
                     active
                       ? 'border-terracotta bg-terracotta/15 shadow-lg shadow-terracotta/10'
@@ -764,7 +771,12 @@ export default function BookingClient({
                     <span className="font-serif text-lg font-semibold text-white">{pkg.name}</span>
                     <span className="text-xs font-bold text-coastal-gold">{pkg.rateLabel}</span>
                   </div>
-                  <p className="text-xs text-sand-light/70">{pkg.shortDesc}</p>
+                  <p className="text-xs text-sand-light/70 mb-2">{pkg.shortDesc}</p>
+                  <span className="inline-block rounded-full bg-white/8 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-coastal-gold/90">
+                    {pkg.inventoryMode === 'single_wing'
+                      ? '1 Room (2 Rooms Available)'
+                      : 'Full Villa (Locks Both Rooms)'}
+                  </span>
                 </button>
               );
             })}
@@ -821,7 +833,27 @@ export default function BookingClient({
           </div>
         </div>
 
-        {/* Guest Information Form */}
+        {/* Step 2: Single Range Calendar (Room-Aware) */}
+        <SingleRangeCalendar
+          viewYear={calendarView.year}
+          viewMonth={calendarView.month}
+          todayISO={todayISO}
+          checkInISO={checkInISO}
+          checkOutISO={checkOutISO}
+          selectionStep={selectionStep}
+          inventoryMode={activeInventoryMode}
+          unitLockSets={unitLockSets}
+          onPrevMonth={() => setCalendarView((v) => stepMonth(v, -1))}
+          onNextMonth={() => setCalendarView((v) => stepMonth(v, 1))}
+          onSelectDate={handleSelectDate}
+          onSetStep={(step) => {
+            setSelectionStep(step);
+            if (step === 'checkout') setCheckOutISO(null);
+          }}
+          onResetDates={handleResetDates}
+        />
+
+        {/* Step 3: Guest Information Form */}
         <form
           id="direct-booking-form"
           onSubmit={handleSubmitReservation}
@@ -829,7 +861,7 @@ export default function BookingClient({
         >
           <div className="flex items-center gap-2.5 mb-5">
             <User size={20} className="text-coastal-gold" />
-            <h3 className="font-serif text-2xl font-semibold text-white">2. Your Guest Details</h3>
+            <h3 className="font-serif text-2xl font-semibold text-white">3. Your Guest Details</h3>
           </div>
 
           {!settings.onlineBookingEnabled && (
@@ -953,7 +985,12 @@ export default function BookingClient({
         <span className="inline-block rounded-full bg-terracotta/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-coastal-gold mb-3">
           Live Reservation Summary
         </span>
-        <h3 className="font-serif text-2xl font-semibold text-white mb-4">{selectedPkg.name}</h3>
+        <h3 className="font-serif text-2xl font-semibold text-white mb-1">{selectedPkg.name}</h3>
+        <p className="text-xs text-coastal-gold/90 mb-4">
+          {activeInventoryMode === 'single_wing'
+            ? '1 Private Wing (Room 1 or Room 2 auto-assigned)'
+            : 'Full Villa Exclusivity (Both Room 1 & Room 2)'}
+        </p>
 
         <div className="flex flex-col gap-3 border-y border-white/10 py-4 text-sm">
           <div className="flex justify-between gap-2">
@@ -1019,7 +1056,7 @@ export default function BookingClient({
 
         {hasLocalConflict && (
           <div className="mb-4 rounded-xl border border-rose-400/35 bg-rose-500/15 p-3 text-xs text-rose-200">
-            Selected range overlaps a booked date. Choose available nights on the calendar.
+            Selected dates are unavailable for {selectedPkg.name}. Please choose open nights on the calendar.
           </div>
         )}
 
