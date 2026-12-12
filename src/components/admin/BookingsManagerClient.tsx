@@ -208,15 +208,120 @@ export default function BookingsManagerClient({
         </select>
       </div>
 
-      {/* Bookings Table */}
+      {/* Bookings Responsive View: Mobile Cards + Desktop Table */}
       <div className="rounded-3xl border border-white/10 bg-ocean-card/80 overflow-hidden">
         {filteredBookings.length === 0 ? (
           <div className="p-10 text-center text-sm text-sand-light/60">
             No bookings match your current filters.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
+          <>
+            {/* Mobile Card List (< 768px) */}
+            <div className="md:hidden divide-y divide-white/10">
+              {filteredBookings.map((b) => {
+                const cleanPhone = b.guestPhone.replace(/[^\d+]/g, '');
+                const waLink = cleanPhone
+                  ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(
+                      `Hello ${b.guestName}, regarding your reservation ${b.reference} at ${settings.name} (${b.checkIn} to ${b.checkOut}):`
+                    )}`
+                  : null;
+
+                return (
+                  <div key={b.id} className="p-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs font-bold text-coastal-gold">
+                            {b.reference}
+                          </span>
+                          <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
+                            {formatUnitsBadge(b.assignedUnits)}
+                          </span>
+                        </div>
+                        <div className="font-semibold text-white text-base mt-1 truncate">
+                          {b.guestName}
+                        </div>
+                        <div className="text-xs text-sand-light/65">
+                          {b.guestPhone} &bull; {b.source.replace('_', '.')}
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="font-semibold text-coastal-gold text-sm">
+                          {b.totalAmount !== null
+                            ? `${b.currency} ${b.totalAmount.toLocaleString()}`
+                            : 'Quote'}
+                        </div>
+                        <div className="text-[11px] text-sand-light/60 capitalize">
+                          {b.paymentStatus}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-ocean-deep/70 border border-white/10 px-3 py-2 text-xs text-sand-light/85 flex items-center justify-between gap-2">
+                      <span>
+                        {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)}
+                      </span>
+                      <span className="shrink-0 font-semibold text-white">
+                        {b.nights}n &bull; {b.adults}A{b.children > 0 ? `+${b.children}C` : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <select
+                        disabled={isPending}
+                        value={b.status}
+                        onChange={(e) => handleQuickStatus(b, e.target.value as BookingStatus)}
+                        className={`flex-1 rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-ocean-deep focus:outline-none cursor-pointer ${statusPill(
+                          b.status
+                        )}`}
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="checked_in">Checked In</option>
+                        <option value="checked_out">Checked Out</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+
+                      <div className="inline-flex items-center gap-1.5 shrink-0">
+                        {waLink && (
+                          <a
+                            href={waLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="WhatsApp"
+                            className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
+                          >
+                            <MessageCircle size={15} />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => setEditingBooking(b)}
+                          className="grid h-9 w-9 place-items-center rounded-xl border border-white/15 bg-white/5 text-sand-light cursor-pointer"
+                        >
+                          <Edit3 size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete"
+                          disabled={isPending}
+                          onClick={() => handleDelete(b)}
+                          className="grid h-9 w-9 place-items-center rounded-xl border border-rose-400/25 bg-rose-500/10 text-rose-300 cursor-pointer"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= 768px) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-ocean-deep/60 border-b border-white/10 text-[11px] uppercase tracking-wider text-sand-light/60">
                 <tr>
                   <th className="px-4 py-3.5">Ref &amp; Source</th>
@@ -335,6 +440,7 @@ export default function BookingsManagerClient({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

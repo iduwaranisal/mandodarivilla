@@ -135,30 +135,32 @@ export default function ContentManagerClient({
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { id: 'hero', label: 'Hero & Story Chapters' },
-            { id: 'amenities', label: 'Amenities & Highlights' },
-            { id: 'explore', label: 'Beaches, Spots & Landmarks' },
-            { id: 'booking', label: 'Gallery & Booking Copy' },
-            { id: 'faqs', label: `FAQs (${faqs.length})` },
-          ] as { id: TabKey; label: string }[]
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
-              tab === t.id
-                ? 'bg-terracotta border-terracotta text-white'
-                : 'bg-white/5 border-white/10 text-sand-light/75 hover:text-white'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Tabs — swipeable horizontally on mobile */}
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar">
+        <div className="flex sm:flex-wrap gap-2 w-max sm:w-auto">
+          {(
+            [
+              { id: 'hero', label: 'Hero & Story Chapters' },
+              { id: 'amenities', label: 'Amenities & Highlights' },
+              { id: 'explore', label: 'Beaches, Spots & Landmarks' },
+              { id: 'booking', label: 'Gallery & Booking Copy' },
+              { id: 'faqs', label: `FAQs (${faqs.length})` },
+            ] as { id: TabKey; label: string }[]
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                tab === t.id
+                  ? 'bg-terracotta border-terracotta text-white'
+                  : 'bg-white/5 border-white/10 text-sand-light/75 hover:text-white'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* TAB 1: HERO & STORY CHAPTERS */}

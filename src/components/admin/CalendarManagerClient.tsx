@@ -171,18 +171,18 @@ export default function CalendarManagerClient({
     const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
     return (
-      <div className="rounded-3xl border border-white/10 bg-ocean-card/85 p-5">
-        <h2 className="font-serif text-xl font-semibold text-white mb-4">
+      <div className="rounded-3xl border border-white/10 bg-ocean-card/85 p-3.5 sm:p-5">
+        <h2 className="font-serif text-xl font-semibold text-white mb-3.5 sm:mb-4">
           {MONTHS[month]} {year}
         </h2>
-        <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center mb-1.5 sm:mb-2">
           {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-            <span key={d} className="text-[11px] font-bold uppercase text-sand-light/50 py-1">
+            <span key={d} className="text-[10.5px] sm:text-[11px] font-bold uppercase text-sand-light/50 py-1">
               {d}
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {spacers.map((_, i) => (
             <span key={`sp-${i}`} />
           ))}

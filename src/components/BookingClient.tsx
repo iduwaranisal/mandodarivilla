@@ -111,8 +111,9 @@ function SingleRangeCalendar({
 
   return (
     <div
+      id="booking-calendar-card"
       aria-label="Check-in and Check-out Calendar"
-      className="rounded-3xl border border-terracotta/35 bg-gradient-to-b from-ocean-card/95 to-ocean-deep/95 p-5 sm:p-7 shadow-2xl"
+      className="rounded-3xl border border-terracotta/35 bg-gradient-to-b from-ocean-card/95 to-ocean-deep/95 p-4 sm:p-7 shadow-2xl"
     >
       {/* Interactive Check-in / Check-out Step Pills */}
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2.5 mb-5">
@@ -210,9 +211,9 @@ function SingleRangeCalendar({
       </div>
 
       {/* Weekday Headers */}
-      <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center mb-1.5 sm:mb-2">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-          <span key={d} className="text-[11px] font-bold uppercase tracking-wider text-sand-light/55 py-1">
+          <span key={d} className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-sand-light/55 py-1">
             {d}
           </span>
         ))}
@@ -220,7 +221,7 @@ function SingleRangeCalendar({
 
       {/* Calendar Days Grid */}
       <div
-        className="grid grid-cols-7 gap-1.5 text-center"
+        className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center"
         onMouseLeave={() => setHoverISO(null)}
       >
         {spacers.map((_, idx) => (
@@ -1103,6 +1104,61 @@ export default function BookingClient({
           </a>
         </div>
       </aside>
+
+      {/* Sticky Mobile Bottom Booking Bar */}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#0b1520]/96 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.45)]">
+        <div className="mx-auto max-w-[1240px] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] text-sand-light/70 truncate">
+              {formatShortDate(checkInISO)} &rarr;{' '}
+              {checkOutISO ? formatShortDate(checkOutISO) : 'Pick checkout'}
+              {checkOutISO ? ` • ${pricing.nights}n` : ''}
+            </div>
+            <div className="font-serif text-lg font-bold text-coastal-gold leading-tight truncate">
+              {!checkOutISO
+                ? 'Select Dates'
+                : pricing.totalAmount !== null
+                ? `${settings.currency} ${pricing.totalAmount.toLocaleString()}`
+                : 'Direct Quote'}
+            </div>
+          </div>
+
+          {!checkOutISO ? (
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('booking-calendar-card')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="shrink-0 rounded-full bg-lagoon px-5 py-3 text-xs font-bold text-white shadow-lg active:scale-95 transition-transform cursor-pointer"
+            >
+              Pick Check-out
+            </button>
+          ) : !guestName.trim() || !guestPhone.trim() ? (
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('direct-booking-form')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="btn-shimmer shrink-0 rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-5 py-3 text-xs font-bold text-white shadow-lg shadow-terracotta/30 active:scale-95 transition-transform cursor-pointer"
+            >
+              Enter Details &rarr;
+            </button>
+          ) : (
+            <button
+              type="submit"
+              form="direct-booking-form"
+              disabled={isPending || hasLocalConflict || !settings.onlineBookingEnabled}
+              className="btn-shimmer shrink-0 rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-5 py-3 text-xs font-bold text-white shadow-lg shadow-terracotta/30 disabled:opacity-50 active:scale-95 transition-transform cursor-pointer"
+            >
+              {isPending ? 'Locking...' : 'Reserve Now →'}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export default async function BookingPage({
         </div>
       </section>
 
-      <main className="bg-ocean-deep py-10 sm:py-14 pb-20">
+      <main className="bg-ocean-deep py-8 sm:py-14 pb-32 lg:pb-20">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <BookingClient
             settings={settings}
