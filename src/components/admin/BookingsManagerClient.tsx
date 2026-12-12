@@ -2,12 +2,15 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   AlertTriangle,
   CalendarPlus,
   CheckCircle2,
   Edit3,
+  ExternalLink,
   MessageCircle,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -50,6 +53,41 @@ interface BookingsManagerClientProps {
   openNewByDefault?: boolean;
 }
 
+function sourceBadgeMeta(source: BookingSource, isOtaSynced?: boolean): { label: string; cls: string } {
+  switch (source) {
+    case 'website':
+      return {
+        label: 'Website Direct',
+        cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
+      };
+    case 'booking_com':
+      return {
+        label: isOtaSynced ? 'Booking.com • iCal' : 'Booking.com',
+        cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+      };
+    case 'airbnb':
+      return {
+        label: isOtaSynced ? 'Airbnb • iCal' : 'Airbnb',
+        cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
+      };
+    case 'whatsapp':
+      return {
+        label: 'WhatsApp',
+        cls: 'bg-green-500/15 text-green-300 border-green-400/35',
+      };
+    case 'manual':
+      return {
+        label: 'Manual / Walk-in',
+        cls: 'bg-amber-500/15 text-amber-200 border-amber-400/35',
+      };
+    default:
+      return {
+        label: 'Other',
+        cls: 'bg-white/10 text-sand-light/80 border-white/20',
+      };
+  }
+}
+
 function statusPill(status: BookingStatus) {
   switch (status) {
     case 'confirmed':
@@ -83,6 +121,22 @@ export default function BookingsManagerClient({
   const [editingBooking, setEditingBooking] = useState<BookingDoc | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const sourceCounts = useMemo(() => {
+    const counts = {
+      all: bookings.length,
+      website: 0,
+      booking_com: 0,
+      airbnb: 0,
+      manual: 0,
+      whatsapp: 0,
+      other: 0,
+    };
+    for (const b of bookings) {
+      counts[b.source] = (counts[b.source] || 0) + 1;
+    }
+    return counts;
+  }, [bookings]);
 
   const filteredBookings = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -167,6 +221,35 @@ export default function BookingsManagerClient({
         </div>
       )}
 
+      {/* Quick Channel Filter Chips (Clear Visual Separation by Source!) */}
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar">
+        <div className="flex sm:flex-wrap gap-2 w-max sm:w-auto">
+          {(
+            [
+              { id: 'all', label: `All Bookings (${sourceCounts.all})` },
+              { id: 'website', label: `Website Direct (${sourceCounts.website})` },
+              { id: 'airbnb', label: `Airbnb (${sourceCounts.airbnb})` },
+              { id: 'booking_com', label: `Booking.com (${sourceCounts.booking_com})` },
+              { id: 'manual', label: `Manual (${sourceCounts.manual})` },
+              { id: 'whatsapp', label: `WhatsApp (${sourceCounts.whatsapp})` },
+            ] as { id: 'all' | BookingSource; label: string }[]
+          ).map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setSourceFilter(chip.id)}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition-all cursor-pointer ${
+                sourceFilter === chip.id
+                  ? 'bg-terracotta border-terracotta text-white shadow-md shadow-terracotta/25'
+                  : 'bg-white/5 border-white/10 text-sand-light/80 hover:border-coastal-gold/40 hover:text-white'
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Filters Bar */}
       <div className="rounded-2xl border border-white/10 bg-ocean-card/80 p-4 flex flex-col lg:flex-row gap-3">
         <div className="relative flex-1">
@@ -219,7 +302,8 @@ export default function BookingsManagerClient({
             {/* Mobile Card List (< 768px) */}
             <div className="md:hidden divide-y divide-white/10">
               {filteredBookings.map((b) => {
-                const cleanPhone = b.guestPhone.replace(/[^\d+]/g, '');
+                const srcMeta = sourceBadgeMeta(b.source, b.isOtaSynced);
+                const cleanPhone = !b.isOtaSynced ? b.guestPhone.replace(/[^\d+]/g, '') : '';
                 const waLink = cleanPhone
                   ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(
                       `Hello ${b.guestName}, regarding your reservation ${b.reference} at ${settings.name} (${b.checkIn} to ${b.checkOut}):`
@@ -234,6 +318,9 @@ export default function BookingsManagerClient({
                           <span className="font-mono text-xs font-bold text-coastal-gold">
                             {b.reference}
                           </span>
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${srcMeta.cls}`}>
+                            {srcMeta.label}
+                          </span>
                           <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
                             {formatUnitsBadge(b.assignedUnits)}
                           </span>
@@ -241,19 +328,19 @@ export default function BookingsManagerClient({
                         <div className="font-semibold text-white text-base mt-1 truncate">
                           {b.guestName}
                         </div>
-                        <div className="text-xs text-sand-light/65">
-                          {b.guestPhone} &bull; {b.source.replace('_', '.')}
-                        </div>
+                        <div className="text-xs text-sand-light/65">{b.guestPhone}</div>
                       </div>
 
                       <div className="text-right shrink-0">
                         <div className="font-semibold text-coastal-gold text-sm">
-                          {b.totalAmount !== null
+                          {b.isOtaSynced
+                            ? 'OTA Managed'
+                            : b.totalAmount !== null
                             ? `${b.currency} ${b.totalAmount.toLocaleString()}`
                             : 'Quote'}
                         </div>
                         <div className="text-[11px] text-sand-light/60 capitalize">
-                          {b.paymentStatus}
+                          {b.isOtaSynced ? 'Auto-Synced' : b.paymentStatus}
                         </div>
                       </div>
                     </div>
@@ -263,57 +350,84 @@ export default function BookingsManagerClient({
                         {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)}
                       </span>
                       <span className="shrink-0 font-semibold text-white">
-                        {b.nights}n &bull; {b.adults}A{b.children > 0 ? `+${b.children}C` : ''}
+                        {b.nights}n{!b.isOtaSynced ? ` • ${b.adults}A${b.children > 0 ? `+${b.children}C` : ''}` : ''}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2">
-                      <select
-                        disabled={isPending}
-                        value={b.status}
-                        onChange={(e) => handleQuickStatus(b, e.target.value as BookingStatus)}
-                        className={`flex-1 rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-ocean-deep focus:outline-none cursor-pointer ${statusPill(
-                          b.status
-                        )}`}
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="checked_in">Checked In</option>
-                        <option value="checked_out">Checked Out</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-
-                      <div className="inline-flex items-center gap-1.5 shrink-0">
-                        {waLink && (
-                          <a
-                            href={waLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="WhatsApp"
-                            className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
+                    {b.isOtaSynced ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase text-emerald-300">
+                          <RefreshCw size={11} />
+                          Synced • Dates Locked
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {b.externalUrl && (
+                            <a
+                              href={b.externalUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white"
+                            >
+                              Details <ExternalLink size={12} />
+                            </a>
+                          )}
+                          <Link
+                            href="/admin/calendar"
+                            className="inline-flex items-center gap-1 rounded-xl border border-coastal-gold/30 bg-coastal-gold/10 px-3 py-1.5 text-xs font-semibold text-coastal-gold"
                           >
-                            <MessageCircle size={15} />
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          title="Edit"
-                          onClick={() => setEditingBooking(b)}
-                          className="grid h-9 w-9 place-items-center rounded-xl border border-white/15 bg-white/5 text-sand-light cursor-pointer"
-                        >
-                          <Edit3 size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          title="Delete"
-                          disabled={isPending}
-                          onClick={() => handleDelete(b)}
-                          className="grid h-9 w-9 place-items-center rounded-xl border border-rose-400/25 bg-rose-500/10 text-rose-300 cursor-pointer"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                            Calendar
+                          </Link>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <select
+                          disabled={isPending}
+                          value={b.status}
+                          onChange={(e) => handleQuickStatus(b, e.target.value as BookingStatus)}
+                          className={`flex-1 rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider bg-ocean-deep focus:outline-none cursor-pointer ${statusPill(
+                            b.status
+                          )}`}
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="checked_in">Checked In</option>
+                          <option value="checked_out">Checked Out</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+
+                        <div className="inline-flex items-center gap-1.5 shrink-0">
+                          {waLink && (
+                            <a
+                              href={waLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="WhatsApp"
+                              className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
+                            >
+                              <MessageCircle size={15} />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() => setEditingBooking(b)}
+                            className="grid h-9 w-9 place-items-center rounded-xl border border-white/15 bg-white/5 text-sand-light cursor-pointer"
+                          >
+                            <Edit3 size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete"
+                            disabled={isPending}
+                            onClick={() => handleDelete(b)}
+                            className="grid h-9 w-9 place-items-center rounded-xl border border-rose-400/25 bg-rose-500/10 text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -322,124 +436,160 @@ export default function BookingsManagerClient({
             {/* Desktop Table (>= 768px) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-ocean-deep/60 border-b border-white/10 text-[11px] uppercase tracking-wider text-sand-light/60">
-                <tr>
-                  <th className="px-4 py-3.5">Ref &amp; Source</th>
-                  <th className="px-4 py-3.5">Guest</th>
-                  <th className="px-4 py-3.5">Stay &amp; Package</th>
-                  <th className="px-4 py-3.5">Payment</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {filteredBookings.map((b) => {
-                  const cleanPhone = b.guestPhone.replace(/[^\d+]/g, '');
-                  const waLink = cleanPhone
-                    ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(
-                        `Hello ${b.guestName}, regarding your reservation ${b.reference} at ${settings.name} (${b.checkIn} to ${b.checkOut}):`
-                      )}`
-                    : null;
+                <thead className="bg-ocean-deep/60 border-b border-white/10 text-[11px] uppercase tracking-wider text-sand-light/60">
+                  <tr>
+                    <th className="px-4 py-3.5">Ref &amp; Channel</th>
+                    <th className="px-4 py-3.5">Guest</th>
+                    <th className="px-4 py-3.5">Stay &amp; Room</th>
+                    <th className="px-4 py-3.5">Payment</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {filteredBookings.map((b) => {
+                    const srcMeta = sourceBadgeMeta(b.source, b.isOtaSynced);
+                    const cleanPhone = !b.isOtaSynced ? b.guestPhone.replace(/[^\d+]/g, '') : '';
+                    const waLink = cleanPhone
+                      ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(
+                          `Hello ${b.guestName}, regarding your reservation ${b.reference} at ${settings.name} (${b.checkIn} to ${b.checkOut}):`
+                        )}`
+                      : null;
 
-                  return (
-                    <tr key={b.id} className="hover:bg-white/[0.02]">
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="font-mono text-xs font-bold text-coastal-gold">{b.reference}</div>
-                        <div className="text-[11px] uppercase tracking-wider text-sand-light/55 mt-0.5">
-                          {b.source.replace('_', '.')}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <div className="font-semibold text-white">{b.guestName}</div>
-                        <div className="text-xs text-sand-light/65">{b.guestPhone}</div>
-                        {b.guestEmail && (
-                          <div className="text-[11px] text-sand-light/50">{b.guestEmail}</div>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-white">{b.packageName}</span>
-                          <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
-                            {formatUnitsBadge(b.assignedUnits)}
+                    return (
+                      <tr key={b.id} className="hover:bg-white/[0.02]">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-mono text-xs font-bold text-coastal-gold">{b.reference}</div>
+                          <span className={`inline-block mt-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${srcMeta.cls}`}>
+                            {srcMeta.label}
                           </span>
-                        </div>
-                        <div className="text-xs text-sand-light/75 mt-0.5">
-                          {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)}
-                        </div>
-                        <div className="text-[11px] text-sand-light/55">
-                          {b.nights} night(s) &bull; {b.adults}A{b.children > 0 ? ` + ${b.children}C` : ''}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="font-semibold text-coastal-gold">
-                          {b.totalAmount !== null
-                            ? `${b.currency} ${b.totalAmount.toLocaleString()}`
-                            : 'Quote'}
-                        </div>
-                        <div className="text-[11px] text-sand-light/65 capitalize">
-                          {b.paymentStatus}
-                          {b.advancePaid > 0 ? ` (Adv: ${b.advancePaid.toLocaleString()})` : ''}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <select
-                          disabled={isPending}
-                          value={b.status}
-                          onChange={(e) => handleQuickStatus(b, e.target.value as BookingStatus)}
-                          className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider bg-ocean-deep focus:outline-none cursor-pointer ${statusPill(
-                            b.status
-                          )}`}
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="checked_in">Checked In</option>
-                          <option value="checked_out">Checked Out</option>
-                          <option value="cancelled">Cancelled (Release Dates)</option>
-                        </select>
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {waLink && (
-                            <a
-                              href={waLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title="Message Guest on WhatsApp"
-                              className="grid h-8 w-8 place-items-center rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                            >
-                              <MessageCircle size={14} />
-                            </a>
+                        <td className="px-4 py-3.5">
+                          <div className="font-semibold text-white">{b.guestName}</div>
+                          <div className="text-xs text-sand-light/65">{b.guestPhone}</div>
+                          {b.guestEmail && (
+                            <div className="text-[11px] text-sand-light/50">{b.guestEmail}</div>
                           )}
-                          <button
-                            type="button"
-                            title="Edit / Reschedule"
-                            onClick={() => setEditingBooking(b)}
-                            className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/5 text-sand-light hover:border-coastal-gold hover:text-coastal-gold cursor-pointer"
-                          >
-                            <Edit3 size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            title="Delete Booking"
-                            disabled={isPending}
-                            onClick={() => handleDelete(b)}
-                            className="grid h-8 w-8 place-items-center rounded-lg border border-rose-400/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-white">{b.packageName}</span>
+                            <span className="rounded-full bg-coastal-gold/15 border border-coastal-gold/30 px-2 py-0.5 text-[10px] font-bold text-coastal-gold">
+                              {formatUnitsBadge(b.assignedUnits)}
+                            </span>
+                          </div>
+                          <div className="text-xs text-sand-light/75 mt-0.5">
+                            {formatDisplayDate(b.checkIn)} &rarr; {formatDisplayDate(b.checkOut)}
+                          </div>
+                          <div className="text-[11px] text-sand-light/55">
+                            {b.nights} night(s)
+                            {!b.isOtaSynced ? ` • ${b.adults}A${b.children > 0 ? ` + ${b.children}C` : ''}` : ' • Auto-Synced'}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-semibold text-coastal-gold">
+                            {b.isOtaSynced
+                              ? 'OTA Managed'
+                              : b.totalAmount !== null
+                              ? `${b.currency} ${b.totalAmount.toLocaleString()}`
+                              : 'Quote'}
+                          </div>
+                          <div className="text-[11px] text-sand-light/65 capitalize">
+                            {b.isOtaSynced
+                              ? b.source === 'airbnb'
+                                ? 'Airbnb Payout'
+                                : 'Booking.com Payout'
+                              : `${b.paymentStatus}${b.advancePaid > 0 ? ` (Adv: ${b.advancePaid.toLocaleString()})` : ''}`}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          {b.isOtaSynced ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                              <RefreshCw size={11} />
+                              Synced • Locked
+                            </span>
+                          ) : (
+                            <select
+                              disabled={isPending}
+                              value={b.status}
+                              onChange={(e) => handleQuickStatus(b, e.target.value as BookingStatus)}
+                              className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider bg-ocean-deep focus:outline-none cursor-pointer ${statusPill(
+                                b.status
+                              )}`}
+                            >
+                              <option value="pending">Pending</option>
+                              <option value="confirmed">Confirmed</option>
+                              <option value="checked_in">Checked In</option>
+                              <option value="checked_out">Checked Out</option>
+                              <option value="cancelled">Cancelled (Release Dates)</option>
+                            </select>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap text-right">
+                          {b.isOtaSynced ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              {b.externalUrl && (
+                                <a
+                                  href={b.externalUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Open on OTA"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-sand-light hover:border-coastal-gold hover:text-coastal-gold"
+                                >
+                                  Open <ExternalLink size={12} />
+                                </a>
+                              )}
+                              <Link
+                                href="/admin/calendar"
+                                className="inline-flex items-center gap-1 rounded-lg border border-coastal-gold/30 bg-coastal-gold/10 px-2.5 py-1.5 text-xs font-semibold text-coastal-gold hover:bg-terracotta hover:text-white"
+                              >
+                                Sync
+                              </Link>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5">
+                              {waLink && (
+                                <a
+                                  href={waLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Message Guest on WhatsApp"
+                                  className="grid h-8 w-8 place-items-center rounded-lg border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                                >
+                                  <MessageCircle size={14} />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                title="Edit / Reschedule"
+                                onClick={() => setEditingBooking(b)}
+                                className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/5 text-sand-light hover:border-coastal-gold hover:text-coastal-gold cursor-pointer"
+                              >
+                                <Edit3 size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                title="Delete Booking"
+                                disabled={isPending}
+                                onClick={() => handleDelete(b)}
+                                className="grid h-8 w-8 place-items-center rounded-lg border border-rose-400/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
       </div>

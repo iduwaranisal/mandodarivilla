@@ -303,6 +303,8 @@ export interface BookingDoc {
   paymentMethod: PaymentMethod;
   status: BookingStatus;
   source: BookingSource;
+  isOtaSynced?: boolean;
+  externalUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

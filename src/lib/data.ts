@@ -271,6 +271,62 @@ export async function getBookingPageSSRData(): Promise<{
   return { site, unitLocks, todayISO };
 }
 
+function otaBlockToBookingDoc(block: DateBlockDoc, currency: string): BookingDoc {
+  const isAirbnb = block.externalSource === 'airbnb';
+  const notes = block.notes || '';
+  const urlMatch = notes.match(/https?:\/\/[^\s]+/);
+  const codeMatch = notes.match(/details\/([A-Z0-9]+)/i);
+  const phoneMatch = notes.match(/Last 4 Digits\):\s*(\d{4})/i);
+
+  const shortRef = isAirbnb
+    ? codeMatch
+      ? `ABNB-${codeMatch[1]}`
+      : `ABNB-${block.startDate.replace(/-/g, '')}`
+    : `BCOM-${block.startDate.replace(/-/g, '')}`;
+
+  const guestTitle = isAirbnb
+    ? codeMatch
+      ? `Airbnb Guest (${codeMatch[1]})`
+      : 'Airbnb Reservation'
+    : 'Booking.com Reservation';
+
+  return {
+    id: `ota-${block.id}`,
+    reference: shortRef,
+    packageSlug: 'entire-twin-villa',
+    packageName: 'Entire Twin Villa',
+    inventoryMode: 'entire_villa',
+    assignedUnits: block.assignedUnits,
+    checkIn: block.startDate,
+    checkOut: block.endDate,
+    nights: block.nights,
+    lockedDates: block.lockedDates,
+    adults: 4,
+    children: 0,
+    guestName: guestTitle,
+    guestEmail: '',
+    guestPhone: phoneMatch ? `•••• ${phoneMatch[1]}` : isAirbnb ? 'Via Airbnb' : 'Via Booking.com',
+    guestCountry: '',
+    arrivalTime: '',
+    specialRequests: '',
+    adminNotes: block.notes,
+    nightlyRate: null,
+    subtotal: null,
+    discount: 0,
+    totalAmount: null,
+    advancePaid: 0,
+    currency,
+    paymentStatus: 'paid',
+    paymentMethod: 'online',
+    status: 'confirmed',
+    source: isAirbnb ? 'airbnb' : 'booking_com',
+    isOtaSynced: true,
+    externalUrl: urlMatch ? urlMatch[0] : undefined,
+    createdAt: block.createdAt,
+    updatedAt: block.createdAt,
+  };
+}
+
 /**
  * Admin Dashboard SSR Data — single parallel Promise.all roundtrip.
  */
@@ -286,6 +342,7 @@ export async function getAdminDashboardData(): Promise<{
   const db = await getDb();
   const todayISO = todaySriLankaISO();
   const in30DaysISO = addDaysISO(todayISO, 29);
+  void syncIcalFeedsIfStale(false);
 
   const [allBookingsRaw, locksNext30, blocksRaw, pkgDocs, settingsDoc] = await Promise.all([
     db.collection('bookings').find({}).sort({ createdAt: -1 }).toArray(),
@@ -297,32 +354,44 @@ export async function getAdminDashboardData(): Promise<{
       .collection('date_blocks')
       .find({ endDate: { $gte: todayISO } })
       .sort({ startDate: 1 })
-      .limit(10)
       .toArray(),
     db.collection('packages').find({}).sort({ sortOrder: 1 }).toArray(),
     db.collection<{ _id: string }>('site_settings').findOne({ _id: 'main' }),
   ]);
 
-  const bookings = allBookingsRaw.map((b) => mapBooking(b as Record<string, unknown>));
-  const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
-  const pendingBookings = bookings.filter((b) => b.status === 'pending');
-  const confirmedBookings = bookings.filter(
+  const settings = mergeSettings(settingsDoc as Record<string, unknown> | null);
+  const directBookings = allBookingsRaw.map((b) => mapBooking(b as Record<string, unknown>));
+  const allBlocks = blocksRaw.map((d) => mapDateBlock(d as Record<string, unknown>));
+  const otaSyncedBookings = allBlocks
+    .filter((bl) => bl.externalSource === 'booking_com' || bl.externalSource === 'airbnb')
+    .map((bl) => otaBlockToBookingDoc(bl, settings.currency));
+  const manualBlocks = allBlocks.filter((bl) => !bl.externalSource);
+
+  const combinedBookings = [...directBookings, ...otaSyncedBookings];
+  const activeBookings = combinedBookings.filter((b) => b.status !== 'cancelled');
+  const pendingBookings = directBookings.filter((b) => b.status === 'pending');
+  const confirmedBookings = combinedBookings.filter(
     (b) => b.status === 'confirmed' || b.status === 'checked_in'
   );
-  const upcomingBookings = bookings
+  const upcomingBookings = combinedBookings
     .filter((b) => b.status !== 'cancelled' && b.checkOut >= todayISO)
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
 
-  const totalRevenue = activeBookings.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0);
-  const collectedAmount = activeBookings.reduce((sum, b) => {
+  const directActive = directBookings.filter((b) => b.status !== 'cancelled');
+  const totalRevenue = directActive.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0);
+  const collectedAmount = directActive.reduce((sum, b) => {
     if (b.paymentStatus === 'paid') return sum + (b.totalAmount ?? b.advancePaid);
     return sum + b.advancePaid;
   }, 0);
   const pendingBalance = Math.max(0, totalRevenue - collectedAmount);
 
   // 2 rooms × 30 days = 60 room-nights capacity over the next 30 days
-  const bookedRoomNights = locksNext30.filter((l) => l.lockType === 'booking').length;
-  const blockedRoomNights = locksNext30.filter((l) => l.lockType === 'block').length;
+  const bookedRoomNights = locksNext30.filter(
+    (l) => l.lockType === 'booking' || l.externalSource === 'booking_com' || l.externalSource === 'airbnb'
+  ).length;
+  const blockedRoomNights = locksNext30.filter(
+    (l) => l.lockType === 'block' && !l.externalSource
+  ).length;
   const bookedNightsNext30Days = Math.ceil(bookedRoomNights / 2);
   const blockedNightsNext30Days = Math.ceil(blockedRoomNights / 2);
   const occupancyNext30Days = Math.min(
@@ -332,7 +401,7 @@ export async function getAdminDashboardData(): Promise<{
 
   return {
     stats: {
-      totalBookings: bookings.length,
+      totalBookings: combinedBookings.length,
       activeBookings: activeBookings.length,
       pendingBookings: pendingBookings.length,
       confirmedBookings: confirmedBookings.length,
@@ -344,11 +413,13 @@ export async function getAdminDashboardData(): Promise<{
       blockedNightsNext30Days,
       bookedNightsNext30Days,
     },
-    recentBookings: bookings.slice(0, 8),
-    upcomingBookings: upcomingBookings.slice(0, 8),
-    upcomingBlocks: blocksRaw.map((d) => mapDateBlock(d as Record<string, unknown>)),
+    recentBookings: combinedBookings
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 10),
+    upcomingBookings: upcomingBookings.slice(0, 10),
+    upcomingBlocks: manualBlocks.slice(0, 10),
     packages: pkgDocs.map((d) => mapPackage(d as Record<string, unknown>)),
-    settings: mergeSettings(settingsDoc as Record<string, unknown> | null),
+    settings,
     todayISO,
   };
 }
@@ -363,21 +434,38 @@ export async function getAdminBookingsPageData(): Promise<{
 }> {
   const db = await getDb();
   const todayISO = todaySriLankaISO();
+  void syncIcalFeedsIfStale(false);
 
-  const [bookingsRaw, pkgDocs, seasonalDocs, unitLocks, settingsDoc] = await Promise.all([
-    db.collection('bookings').find({}).sort({ createdAt: -1 }).toArray(),
-    db.collection('packages').find({}).sort({ sortOrder: 1 }).toArray(),
-    db.collection('seasonal_rates').find({}).sort({ startDate: 1 }).toArray(),
-    getUnitLocksFrom(addDaysISO(todayISO, -60)),
-    db.collection<{ _id: string }>('site_settings').findOne({ _id: 'main' }),
-  ]);
+  const [bookingsRaw, otaBlocksRaw, pkgDocs, seasonalDocs, unitLocks, settingsDoc] =
+    await Promise.all([
+      db.collection('bookings').find({}).sort({ createdAt: -1 }).toArray(),
+      db
+        .collection('date_blocks')
+        .find({ externalSource: { $in: ['booking_com', 'airbnb'] } })
+        .sort({ startDate: 1 })
+        .toArray(),
+      db.collection('packages').find({}).sort({ sortOrder: 1 }).toArray(),
+      db.collection('seasonal_rates').find({}).sort({ startDate: 1 }).toArray(),
+      getUnitLocksFrom(addDaysISO(todayISO, -60)),
+      db.collection<{ _id: string }>('site_settings').findOne({ _id: 'main' }),
+    ]);
+
+  const settings = mergeSettings(settingsDoc as Record<string, unknown> | null);
+  const directBookings = bookingsRaw.map((d) => mapBooking(d as Record<string, unknown>));
+  const otaBookings = otaBlocksRaw
+    .map((d) => mapDateBlock(d as Record<string, unknown>))
+    .map((bl) => otaBlockToBookingDoc(bl, settings.currency));
+
+  const allBookings = [...directBookings, ...otaBookings].sort((a, b) =>
+    a.checkIn.localeCompare(b.checkIn)
+  );
 
   return {
-    bookings: bookingsRaw.map((d) => mapBooking(d as Record<string, unknown>)),
+    bookings: allBookings,
     packages: pkgDocs.map((d) => mapPackage(d as Record<string, unknown>)),
     seasonalRates: seasonalDocs.map((d) => mapSeasonalRate(d as Record<string, unknown>)),
     unitLocks,
-    settings: mergeSettings(settingsDoc as Record<string, unknown> | null),
+    settings,
     todayISO,
   };
 }

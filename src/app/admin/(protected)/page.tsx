@@ -14,6 +14,23 @@ import { formatDisplayDate } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
+function sourceBadge(source: string, isOtaSynced?: boolean) {
+  switch (source) {
+    case 'website':
+      return { label: 'Website Direct', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35' };
+    case 'booking_com':
+      return { label: isOtaSynced ? 'Booking.com • iCal' : 'Booking.com', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40' };
+    case 'airbnb':
+      return { label: isOtaSynced ? 'Airbnb • iCal' : 'Airbnb', cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40' };
+    case 'whatsapp':
+      return { label: 'WhatsApp', cls: 'bg-green-500/15 text-green-300 border-green-400/35' };
+    case 'manual':
+      return { label: 'Manual', cls: 'bg-amber-500/15 text-amber-200 border-amber-400/35' };
+    default:
+      return { label: source.replace('_', ' '), cls: 'bg-white/10 text-sand-light/75 border-white/15' };
+  }
+}
+
 function statusBadgeClass(status: string) {
   switch (status) {
     case 'confirmed':
@@ -159,8 +176,8 @@ export default async function AdminDashboardPage() {
                       >
                         {b.status.replace('_', ' ')}
                       </span>
-                      <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-wider text-sand-light/65">
-                        {b.source.replace('_', '.')}
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${sourceBadge(b.source, b.isOtaSynced).cls}`}>
+                        {sourceBadge(b.source, b.isOtaSynced).label}
                       </span>
                     </div>
                     <div className="font-semibold text-white text-sm truncate">
@@ -293,8 +310,10 @@ export default async function AdminDashboardPage() {
                     <td className="py-3 pr-4 whitespace-nowrap text-sand-light/80">
                       {b.checkIn} &rarr; {b.checkOut} ({b.nights}n)
                     </td>
-                    <td className="py-3 pr-4 capitalize text-sand-light/70">
-                      {b.source.replace('_', ' ')}
+                    <td className="py-3 pr-4">
+                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${sourceBadge(b.source, b.isOtaSynced).cls}`}>
+                        {sourceBadge(b.source, b.isOtaSynced).label}
+                      </span>
                     </td>
                     <td className="py-3 pr-4">
                       <span
