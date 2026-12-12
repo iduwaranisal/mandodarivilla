@@ -4,8 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
+import type { SiteSettings } from '@/types/villa';
 
-export default function Header() {
+interface HeaderProps {
+  settings: SiteSettings;
+}
+
+export default function Header({ settings }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -38,16 +43,16 @@ export default function Header() {
       <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-6">
         <Link href="/" className="flex items-center gap-2 sm:gap-3 shrink-0">
           <img
-            src="/images/logo.jpg"
-            alt="Mandodari Twin Villa Logo"
+            src={settings.logoUrl || '/images/logo.jpg'}
+            alt={`${settings.name} Logo`}
             className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover border-2 border-terracotta/70 shadow-md"
           />
           <span className="flex flex-col leading-tight">
             <span className="font-serif text-base sm:text-xl font-bold tracking-wide text-sand-light whitespace-nowrap">
-              MANDODARI
+              {settings.brandTitle || 'MANDODARI'}
             </span>
             <span className="text-[9.5px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.18em] text-coastal-gold whitespace-nowrap">
-              Twin Villa &bull; Tangalle
+              {settings.brandSubtitle || 'Twin Villa • Tangalle'}
             </span>
           </span>
         </Link>

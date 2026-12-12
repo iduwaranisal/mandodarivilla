@@ -1,28 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { FAQ_ITEMS } from '@/data/villaData';
+import type { FaqItemDoc } from '@/types/villa';
 
-export default function FaqSection() {
+interface FaqSectionProps {
+  faqs: FaqItemDoc[];
+  eyebrow: string;
+  heading: string;
+}
+
+export default function FaqSection({ faqs, eyebrow, heading }: FaqSectionProps) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
+
+  if (faqs.length === 0) return null;
 
   return (
     <div className="mx-auto max-w-3xl" id="faq" data-reveal="up">
       <div className="text-center mb-8 sm:mb-10">
         <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-terracotta before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-          Common Questions
+          {eyebrow}
         </span>
         <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-espresso mt-3 leading-tight">
-          Quick Answers
+          {heading}
         </h2>
       </div>
 
       <div className="flex flex-col gap-3 sm:gap-3.5">
-        {FAQ_ITEMS.map((item, idx) => {
+        {faqs.map((item, idx) => {
           const isOpen = openIdx === idx;
           return (
             <div
-              key={item.q}
+              key={item.id}
               className={`faq-item rounded-2xl border border-espresso/12 bg-white transition-shadow ${
                 isOpen ? 'open shadow-lg shadow-espresso/5' : ''
               }`}

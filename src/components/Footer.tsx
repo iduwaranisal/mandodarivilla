@@ -1,7 +1,11 @@
 import Link from 'next/link';
-import { VILLA_INFO } from '@/data/villaData';
+import type { SiteSettings } from '@/types/villa';
 
-export default function Footer() {
+interface FooterProps {
+  settings: SiteSettings;
+}
+
+export default function Footer({ settings }: FooterProps) {
   return (
     <footer className="border-t border-white/10 bg-[#0b1520] pt-14 pb-8 sm:pt-16">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
@@ -9,17 +13,21 @@ export default function Footer() {
           <div>
             <Link href="/" className="inline-flex items-center gap-3 mb-4">
               <img
-                src="/images/logo.jpg"
-                alt="Mandodari Twin Villa Logo"
+                src={settings.logoUrl || '/images/logo.jpg'}
+                alt={`${settings.name} Logo`}
                 className="h-11 w-11 rounded-full object-cover border-2 border-terracotta/70"
               />
               <span className="flex flex-col leading-tight">
-                <span className="font-serif text-xl font-bold tracking-wide text-white">MANDODARI</span>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-coastal-gold">Twin Villa</span>
+                <span className="font-serif text-xl font-bold tracking-wide text-white">
+                  {settings.brandTitle || 'MANDODARI'}
+                </span>
+                <span className="text-[11px] uppercase tracking-[0.2em] text-coastal-gold">
+                  {settings.brandSubtitle || 'Twin Villa'}
+                </span>
               </span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-sand-light/70">
-              {VILLA_INFO.tagline}. {VILLA_INFO.address}.
+              {settings.tagline}. {settings.address}.
             </p>
           </div>
 
@@ -29,7 +37,7 @@ export default function Footer() {
               <li><Link href="/#story" className="hover:text-terracotta transition-colors">The Villa Story</Link></li>
               <li><Link href="/#suites" className="hover:text-terracotta transition-colors">Rates &amp; Packages</Link></li>
               <li><Link href="/#gallery" className="hover:text-terracotta transition-colors">Photo Gallery</Link></li>
-              <li><Link href="/booking" className="hover:text-terracotta transition-colors">Date Planner &amp; Booking</Link></li>
+              <li><Link href="/booking" className="hover:text-terracotta transition-colors">Live Booking Calendar</Link></li>
             </ul>
           </div>
 
@@ -38,26 +46,58 @@ export default function Footer() {
             <ul className="flex flex-col gap-2.5 text-sm text-sand-light/70">
               <li><Link href="/#location" className="hover:text-terracotta transition-colors">Beaches &amp; Directions</Link></li>
               <li><Link href="/#faq" className="hover:text-terracotta transition-colors">Common Questions</Link></li>
-              <li>Check in: {VILLA_INFO.checkInWindow}</li>
-              <li>Check out: {VILLA_INFO.checkOutWindow}</li>
+              <li>Check in: {settings.checkInWindow}</li>
+              <li>Check out: {settings.checkOutWindow}</li>
             </ul>
           </div>
 
           <div>
             <h4 className="font-serif text-xl font-semibold text-coastal-gold mb-4">Direct Channels</h4>
             <ul className="flex flex-col gap-2.5 text-sm text-sand-light/70">
-              <li><a href={`tel:${VILLA_INFO.phone.replace(/\s+/g, '')}`} className="hover:text-terracotta transition-colors">{VILLA_INFO.displayPhone} ({VILLA_INFO.phone})</a></li>
-              <li><a href={`mailto:${VILLA_INFO.email}`} className="hover:text-terracotta transition-colors break-all">{VILLA_INFO.email}</a></li>
-              <li><a href={VILLA_INFO.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">WhatsApp Direct</a></li>
-              <li><a href={VILLA_INFO.facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">Facebook Page</a></li>
-              <li><a href={VILLA_INFO.bookingUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">Booking.com Listing</a></li>
+              <li>
+                <a href={`tel:${settings.phone.replace(/\s+/g, '')}`} className="hover:text-terracotta transition-colors">
+                  {settings.displayPhone} ({settings.phone})
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${settings.email}`} className="hover:text-terracotta transition-colors break-all">
+                  {settings.email}
+                </a>
+              </li>
+              {settings.whatsappUrl && (
+                <li>
+                  <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">
+                    WhatsApp Direct
+                  </a>
+                </li>
+              )}
+              {settings.facebookUrl && (
+                <li>
+                  <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">
+                    Facebook Page
+                  </a>
+                </li>
+              )}
+              {settings.bookingUrl && (
+                <li>
+                  <a href={settings.bookingUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">
+                    Booking.com Listing
+                  </a>
+                </li>
+              )}
+              {settings.airbnbUrl && (
+                <li>
+                  <a href={settings.airbnbUrl} target="_blank" rel="noopener noreferrer" className="hover:text-terracotta transition-colors">
+                    Airbnb Listing
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/10 pt-6 text-xs sm:text-sm text-sand-light/60">
-          <span>&copy; 2026 Mandodari Twin Villa, Goyambokka, Tangalle, Sri Lanka.</span>
-          <span>Visa &bull; Mastercard &bull; Cash &bull; 350m to Goyambokka Beach</span>
+          <span>{settings.footerCopyright}</span>
         </div>
       </div>
     </footer>

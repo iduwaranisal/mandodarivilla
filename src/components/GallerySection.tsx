@@ -1,16 +1,27 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { GALLERY_PHOTOS, GalleryPhoto } from '@/data/villaData';
+import type { GalleryCategory, GalleryPhotoDoc } from '@/types/villa';
 
-type FilterCat = 'all' | GalleryPhoto['cat'];
+type FilterCat = 'all' | GalleryCategory;
 
-export default function GallerySection() {
+interface GallerySectionProps {
+  photos: GalleryPhotoDoc[];
+  eyebrow: string;
+  heading: string;
+  subtitle: string;
+}
+
+export default function GallerySection({
+  photos,
+  eyebrow,
+  heading,
+  subtitle,
+}: GallerySectionProps) {
   const [filter, setFilter] = useState<FilterCat>('all');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
-  const activePhotos =
-    filter === 'all' ? GALLERY_PHOTOS : GALLERY_PHOTOS.filter((p) => p.cat === filter);
+  const activePhotos = filter === 'all' ? photos : photos.filter((p) => p.cat === filter);
 
   useEffect(() => {
     if (lightboxIdx === null) return;
@@ -30,7 +41,7 @@ export default function GallerySection() {
   }, [lightboxIdx, activePhotos.length]);
 
   const filters: { id: FilterCat; label: string }[] = [
-    { id: 'all', label: `All Photos (${GALLERY_PHOTOS.length})` },
+    { id: 'all', label: `All Photos (${photos.length})` },
     { id: 'exterior', label: 'Villa & Garden' },
     { id: 'pool', label: 'Private Pool' },
     { id: 'interior', label: 'Bedrooms & Kitchen' },
@@ -42,14 +53,12 @@ export default function GallerySection() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center mb-10 sm:mb-12" data-reveal="up">
           <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-            Photo Gallery
+            {eyebrow}
           </span>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-3 leading-tight">
-            Inside the Villa
+            {heading}
           </h2>
-          <p className="text-sm sm:text-base text-sand-light/70">
-            Real photos of the pool, rooms, kitchens, and garden. Tap any photo to enlarge.
-          </p>
+          <p className="text-sm sm:text-base text-sand-light/70">{subtitle}</p>
         </div>
 
         <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 mb-8 sm:mb-10">
@@ -75,7 +84,7 @@ export default function GallerySection() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {activePhotos.map((photo, idx) => (
             <div
-              key={`${photo.src}-${idx}`}
+              key={photo.id}
               role="button"
               tabIndex={0}
               aria-label={photo.caption}

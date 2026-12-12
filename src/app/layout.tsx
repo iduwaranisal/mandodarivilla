@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Playfair_Display, DM_Sans } from 'next/font/google';
 import ScrollEffects from '@/components/ScrollEffects';
+import { getPublicSiteData } from '@/lib/data';
+import { DEFAULT_SITE_SETTINGS } from '@/lib/defaults';
 import './globals.css';
 
 const playfair = Playfair_Display({
@@ -16,11 +18,26 @@ const dmSans = DM_Sans({
   variable: '--font-dm-sans',
 });
 
-export const metadata: Metadata = {
-  title: 'Mandodari Twin Villa | Private Pool Villa in Goyambokka, Tangalle',
-  description:
-    'Private 2 bedroom pool villa on Kadurupokuna Road, Goyambokka, Tangalle. AC king suites, two kitchens, lush garden, and a 350 m walk to Goyambokka Beach.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return {
+      title: DEFAULT_SITE_SETTINGS.seoTitle,
+      description: DEFAULT_SITE_SETTINGS.seoDescription,
+    };
+  }
+  try {
+    const { settings } = await getPublicSiteData();
+    return {
+      title: settings.seoTitle || DEFAULT_SITE_SETTINGS.seoTitle,
+      description: settings.seoDescription || DEFAULT_SITE_SETTINGS.seoDescription,
+    };
+  } catch {
+    return {
+      title: DEFAULT_SITE_SETTINGS.seoTitle,
+      description: DEFAULT_SITE_SETTINGS.seoDescription,
+    };
+  }
+}
 
 export default function RootLayout({
   children,

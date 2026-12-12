@@ -1,23 +1,76 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import { Compass, Waves, Umbrella, UtensilsCrossed, Wifi, Car, Sparkles, MapPin, Clock, CreditCard } from 'lucide-react';
+import {
+  Bed,
+  Car,
+  Clock,
+  Coffee,
+  Compass,
+  CreditCard,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Trees,
+  Umbrella,
+  UtensilsCrossed,
+  Waves,
+  Wifi,
+} from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import GallerySection from '@/components/GallerySection';
 import FaqSection from '@/components/FaqSection';
-import { FAMOUS_DESTINATIONS, NEARBY_BEACHES, NEARBY_LANDMARKS, VILLA_HIGHLIGHTS, VILLA_INFO, VILLA_PACKAGES } from '@/data/villaData';
+import { getPublicSiteData } from '@/lib/data';
+import type { AmenityIconKey } from '@/types/villa';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+function getAmenityIcon(key: AmenityIconKey) {
+  switch (key) {
+    case 'waves':
+      return Waves;
+    case 'umbrella':
+      return Umbrella;
+    case 'utensils':
+      return UtensilsCrossed;
+    case 'sparkles':
+      return Sparkles;
+    case 'wifi':
+      return Wifi;
+    case 'car':
+      return Car;
+    case 'sun':
+      return Sun;
+    case 'shield':
+      return ShieldCheck;
+    case 'coffee':
+      return Coffee;
+    case 'bed':
+      return Bed;
+    case 'trees':
+      return Trees;
+    case 'map-pin':
+      return MapPin;
+    default:
+      return Sparkles;
+  }
+}
+
+export default async function HomePage() {
+  const { settings, content, packages, gallery, faqs } = await getPublicSiteData();
+  const { hero, chapters, amenitiesSection, suitesSection, gallerySection, destinationsSection, beaches, locationSection, faqSection } = content;
+
   return (
     <>
-      <Header />
+      <Header settings={settings} />
 
       {/* Hero Section */}
       <section className="relative flex min-h-[100svh] items-center overflow-hidden pt-28 pb-16 sm:pt-36 sm:pb-24" id="start">
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
-            src="/images/booking/b01.jpg"
-            alt="Mandodari Twin Villa Exterior, Manicured Lawn and Private Pool in Tangalle"
+            src={hero.backgroundImage || '/images/booking/b01.jpg'}
+            alt={`${settings.name} Exterior, Garden and Private Pool`}
             className="hero-bg-img h-full w-full object-cover object-center scale-105 saturate-110 contrast-105"
           />
           <div
@@ -34,13 +87,13 @@ export default function HomePage() {
           <span className="[writing-mode:vertical-rl] text-[11px] uppercase tracking-[0.22em] text-sand-light/70">
             Connect
           </span>
-          <a href={VILLA_INFO.whatsappUrl} target="_blank" rel="noopener noreferrer" title="WhatsApp" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-[11px] font-bold text-white transition-colors hover:border-terracotta hover:text-coastal-gold">
+          <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer" title="WhatsApp" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-[11px] font-bold text-white transition-colors hover:border-terracotta hover:text-coastal-gold">
             WA
           </a>
-          <a href={VILLA_INFO.facebookUrl} target="_blank" rel="noopener noreferrer" title="Facebook" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-[11px] font-bold text-white transition-colors hover:border-terracotta hover:text-coastal-gold">
+          <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" title="Facebook" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-[11px] font-bold text-white transition-colors hover:border-terracotta hover:text-coastal-gold">
             FB
           </a>
-          <a href={`tel:${VILLA_INFO.phone.replace(/\s+/g, '')}`} title="Call" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-[11px] font-bold text-white transition-colors hover:border-terracotta hover:text-coastal-gold">
+          <a href={`tel:${settings.phone.replace(/\s+/g, '')}`} title="Call" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 text-[11px] font-bold text-white transition-colors hover:border-terracotta hover:text-coastal-gold">
             TEL
           </a>
         </div>
@@ -57,47 +110,43 @@ export default function HomePage() {
         <div className="hero-content-parallax relative z-10 mx-auto w-full max-w-[1240px] px-4 sm:px-6">
           <div className="max-w-3xl">
             <span className="hero-stagger-1 inline-flex items-center gap-3 text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-7 sm:before:w-10 before:bg-terracotta">
-              {VILLA_INFO.tagline}
+              {hero.eyebrow || settings.tagline}
             </span>
             <h1 className="hero-stagger-2 font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-semibold leading-[1.08] tracking-tight text-white mt-4 mb-5 drop-shadow-lg">
-              Your Private Pool Villa Near Goyambokka Beach.
+              {hero.headline}
             </h1>
             <p className="hero-stagger-3 max-w-xl text-sm sm:text-base md:text-lg leading-relaxed text-sand-light/85 mb-8">
-              Two AC king bedrooms, a private swimming pool, two kitchens, and free breakfast on a quiet garden lane just 350 m from the beach.
+              {hero.subtitle}
             </p>
             <div className="hero-stagger-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
               <Link
                 href="/booking"
                 className="btn-shimmer inline-flex items-center justify-center rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-terracotta/30 transition-all hover:-translate-y-0.5"
               >
-                Check Dates &amp; Reserve &rarr;
+                {hero.primaryCtaLabel}
               </Link>
               <a
                 href="#suites"
                 className="inline-flex items-center justify-center rounded-full border border-white/30 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-coastal-gold hover:text-coastal-gold"
               >
-                View Villa &amp; Rates
+                {hero.secondaryCtaLabel}
               </a>
             </div>
 
-            <div className="hero-stagger-5 mt-10 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 border-t border-white/15 pt-6">
-              <div>
-                <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-coastal-gold">Location</span>
-                <span className="text-xs sm:text-sm font-semibold text-white">Goyambokka, Tangalle</span>
+            {hero.stats.length > 0 && (
+              <div className="hero-stagger-5 mt-10 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 border-t border-white/15 pt-6">
+                {hero.stats.map((stat, idx) => (
+                  <div key={`${stat.label}-${idx}`}>
+                    <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-coastal-gold">
+                      {stat.label}
+                    </span>
+                    <span className="text-xs sm:text-sm font-semibold text-white">
+                      {stat.value}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <div>
-                <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-coastal-gold">Villa Size &amp; Beds</span>
-                <span className="text-xs sm:text-sm font-semibold text-white">1,620 m&sup2; &bull; 2 King Suites</span>
-              </div>
-              <div>
-                <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-coastal-gold">Direct Line</span>
-                <span className="text-xs sm:text-sm font-semibold text-white">{VILLA_INFO.displayPhone}</span>
-              </div>
-              <div>
-                <span className="block text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-coastal-gold">Full Villa Rate</span>
-                <span className="text-xs sm:text-sm font-semibold text-white">LKR 30,000 / 4 Guests</span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
@@ -109,27 +158,32 @@ export default function HomePage() {
           <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center" id="chapter-01">
             <div className="lg:col-span-6 relative pt-6 sm:pt-8 lg:pl-8" data-reveal="left">
               <span className="pointer-events-none select-none absolute -top-3 left-0 font-sans text-6xl sm:text-8xl font-extrabold leading-none text-white/[0.06]">
-                01
+                {chapters.chapter01.number}
               </span>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 before:bg-terracotta">
-                The Villa
+                {chapters.chapter01.eyebrow}
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-4 leading-[1.1]">
-                Two Quiet Wings Around One Garden Patio.
+                {chapters.chapter01.title}
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-sand-light/75 mb-6">
-                Built on one easy ground floor level, <strong className="text-white">Mandodari Twin Villa</strong> gives you two private AC king bedrooms, two bathrooms, two kitchens, and two washing machines opening onto a shaded patio.
+                {chapters.chapter01.description}
               </p>
-              <Link href="/booking" className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
-                Book the Villa &rarr;
+              <Link href={chapters.chapter01.ctaHref || '/booking'} className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
+                {chapters.chapter01.ctaLabel}
               </Link>
             </div>
             <div className="lg:col-span-6 relative" data-reveal="right">
               <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl aspect-[4/3.6] sm:aspect-[4/4.1]">
-                <img src="/images/cover.jpg" alt="Mandodari Twin Villa front facade and garden" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+                <img
+                  src={chapters.chapter01.image || '/images/cover.jpg'}
+                  alt={chapters.chapter01.title}
+                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                />
               </div>
               <div className="animate-float-slow mt-3 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-6 rounded-xl sm:rounded-2xl border border-terracotta/40 bg-ocean-deep/92 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm text-sand-light backdrop-blur-md shadow-xl">
-                <strong className="text-coastal-gold">1,620 m&sup2;</strong> Garden &bull; 2 King Suites
+                <strong className="text-coastal-gold">{chapters.chapter01.badgeHighlight}</strong>{' '}
+                {chapters.chapter01.badgeText}
               </div>
             </div>
           </article>
@@ -138,27 +192,32 @@ export default function HomePage() {
           <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center" id="chapter-02">
             <div className="lg:col-span-6 lg:order-2 relative pt-6 sm:pt-8 lg:pl-8" data-reveal="right">
               <span className="pointer-events-none select-none absolute -top-3 left-0 font-sans text-6xl sm:text-8xl font-extrabold leading-none text-white/[0.06]">
-                02
+                {chapters.chapter02.number}
               </span>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 before:bg-terracotta">
-                Private Pool
+                {chapters.chapter02.eyebrow}
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-4 leading-[1.1]">
-                Sunny Afternoons &amp; Calm Evening Swims.
+                {chapters.chapter02.title}
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-sand-light/75 mb-6">
-                Walk straight from your patio to a clean, private pool surrounded by sun loungers and palms. It stays open all year, lit up softly after sunset, just for your group.
+                {chapters.chapter02.description}
               </p>
-              <a href="#gallery" className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
-                See Pool Photos &rarr;
+              <a href={chapters.chapter02.ctaHref || '#gallery'} className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
+                {chapters.chapter02.ctaLabel}
               </a>
             </div>
             <div className="lg:col-span-6 lg:order-1 relative" data-reveal="left">
               <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl aspect-[4/3.6] sm:aspect-[4/4.1]">
-                <img src="/images/new-jpg/IMG_4946.jpg" alt="Private swimming pool with waterfall and sun loungers" className="h-full w-full object-cover transition-transform duration-700 hover:scale-105" />
+                <img
+                  src={chapters.chapter02.image || '/images/new-jpg/IMG_4946.jpg'}
+                  alt={chapters.chapter02.title}
+                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                />
               </div>
               <div className="animate-float-slow mt-3 sm:mt-0 sm:absolute sm:-bottom-4 sm:left-6 rounded-xl sm:rounded-2xl border border-terracotta/40 bg-ocean-deep/92 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm text-sand-light backdrop-blur-md shadow-xl">
-                <strong className="text-coastal-gold">Private Pool</strong> &bull; Open All Year
+                <strong className="text-coastal-gold">{chapters.chapter02.badgeHighlight}</strong>{' '}
+                {chapters.chapter02.badgeText}
               </div>
             </div>
           </article>
@@ -167,25 +226,25 @@ export default function HomePage() {
           <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center" id="chapter-03">
             <div className="lg:col-span-5 relative pt-6 sm:pt-8 lg:pl-8" data-reveal="left">
               <span className="pointer-events-none select-none absolute -top-3 left-0 font-sans text-6xl sm:text-8xl font-extrabold leading-none text-white/[0.06]">
-                03
+                {chapters.chapter03.number}
               </span>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 before:bg-terracotta">
-                Nearby Beaches
+                {chapters.chapter03.eyebrow}
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-4 leading-[1.1]">
-                Minutes from Tangalle&apos;s Best Bays.
+                {chapters.chapter03.title}
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-sand-light/75 mb-6">
-                Goyambokka Beach is a 350 m walk down Kadurupokuna Road. Red Beach is 600 m away, and Silent Beach is 1 km from the gate, with local cafes along the way.
+                {chapters.chapter03.description}
               </p>
-              <a href="#location" className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
-                View Map &amp; Distances &rarr;
+              <a href={chapters.chapter03.ctaHref || '#location'} className="inline-flex items-center gap-2 text-sm font-semibold text-coastal-gold hover:text-terracotta hover:gap-3.5 transition-all">
+                {chapters.chapter03.ctaLabel}
               </a>
             </div>
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5" data-reveal="right">
-              {NEARBY_BEACHES.map((beach) => (
+              {beaches.map((beach) => (
                 <div
-                  key={beach.name}
+                  key={beach.id}
                   className="group overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-ocean-card/70 shadow-2xl"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden">
@@ -214,53 +273,20 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-14" data-reveal="up">
             <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-terracotta before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-              What&apos;s Included
+              {amenitiesSection.eyebrow}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-espresso mt-3 mb-3 leading-tight">
-              Simple Comforts for Your Stay
+              {amenitiesSection.heading}
             </h2>
-            <p className="text-sm sm:text-base text-[#525c64]">
-              Everything you need for a relaxed coastal break in Tangalle.
-            </p>
+            <p className="text-sm sm:text-base text-[#525c64]">{amenitiesSection.subtitle}</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {[
-              {
-                icon: Waves,
-                title: 'Private Pool',
-                desc: 'Tiered outdoor pool with waterfall, night lighting, and sun loungers.',
-              },
-              {
-                icon: Umbrella,
-                title: 'Walk to the Beach',
-                desc: '350 m to Goyambokka Beach and 600 m to Red Beach.',
-              },
-              {
-                icon: UtensilsCrossed,
-                title: '2 Kitchens & Breakfast',
-                desc: 'Fridge, stove, kettle, toaster, tableware, and free morning breakfast.',
-              },
-              {
-                icon: Sparkles,
-                title: '2 AC King Suites',
-                desc: 'Canopy king beds, mosquito nets, fans, iron, and 2 washing machines.',
-              },
-              {
-                icon: Wifi,
-                title: 'Free WiFi & Desk',
-                desc: 'Reliable WiFi, dedicated work desk, and bedside power sockets.',
-              },
-              {
-                icon: Car,
-                title: 'Private Parking',
-                desc: 'Free gated parking right inside the villa grounds.',
-              },
-            ].map((item, idx) => {
-              const Icon = item.icon;
+            {amenitiesSection.items.map((item, idx) => {
+              const Icon = getAmenityIcon(item.icon);
               return (
                 <div
-                  key={item.title}
+                  key={item.id}
                   data-reveal="up"
                   style={{ '--reveal-delay': `${idx * 70}ms` } as CSSProperties}
                   className="group rounded-3xl border border-espresso/10 bg-white p-6 sm:p-7 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-terracotta/40 hover:shadow-xl"
@@ -284,18 +310,16 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-14" data-reveal="up">
             <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-              Rates &amp; Stays
+              {suitesSection.eyebrow}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-3 leading-tight">
-              Your Private Villa in Goyambokka
+              {suitesSection.heading}
             </h2>
-            <p className="text-sm sm:text-base text-sand-light/70">
-              Book the full 2 bedroom villa for up to 4 guests at LKR 30,000 per night with breakfast, or message us for couple rates.
-            </p>
+            <p className="text-sm sm:text-base text-sand-light/70">{suitesSection.subtitle}</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-5xl mx-auto">
-            {VILLA_PACKAGES.map((pkg, idx) => (
+            {packages.map((pkg, idx) => (
               <div
                 key={pkg.id}
                 data-reveal="up"
@@ -308,9 +332,11 @@ export default function HomePage() {
                     alt={pkg.name}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <span className="absolute top-4 left-4 rounded-full bg-ocean-deep/85 px-3.5 py-1.5 text-[11px] font-semibold text-coastal-gold backdrop-blur-md border border-white/10">
-                    {pkg.badge}
-                  </span>
+                  {pkg.badge && (
+                    <span className="absolute top-4 left-4 rounded-full bg-ocean-deep/85 px-3.5 py-1.5 text-[11px] font-semibold text-coastal-gold backdrop-blur-md border border-white/10">
+                      {pkg.badge}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-1 flex-col p-6 sm:p-8">
@@ -342,7 +368,7 @@ export default function HomePage() {
                   </div>
 
                   <Link
-                    href={`/booking?room=${pkg.id}`}
+                    href={`/booking?room=${pkg.slug}`}
                     className="btn-shimmer inline-flex items-center justify-center rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-6 py-3 text-sm font-bold text-white shadow-lg shadow-terracotta/20 transition-all hover:-translate-y-0.5"
                   >
                     Select Dates for {pkg.name} &rarr;
@@ -353,39 +379,44 @@ export default function HomePage() {
           </div>
 
           {/* Villa Highlights Strip */}
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
-            {VILLA_HIGHLIGHTS.map((hl) => (
-              <div key={hl.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <h4 className="font-serif text-lg font-semibold text-coastal-gold mb-1.5">{hl.title}</h4>
-                <p className="text-xs leading-relaxed text-sand-light/70">{hl.detail}</p>
-              </div>
-            ))}
-          </div>
+          {suitesSection.highlights.length > 0 && (
+            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
+              {suitesSection.highlights.map((hl) => (
+                <div key={hl.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <h4 className="font-serif text-lg font-semibold text-coastal-gold mb-1.5">{hl.title}</h4>
+                  <p className="text-xs leading-relaxed text-sand-light/70">{hl.detail}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
       {/* Gallery */}
-      <GallerySection />
+      <GallerySection
+        photos={gallery}
+        eyebrow={gallerySection.eyebrow}
+        heading={gallerySection.heading}
+        subtitle={gallerySection.subtitle}
+      />
 
       {/* Famous Tangalle Destinations */}
       <section className="bg-ocean-deep py-16 sm:py-24 border-t border-white/10" id="destinations">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-14" data-reveal="up">
             <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-              Explore Tangalle
+              {destinationsSection.eyebrow}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mt-3 mb-3 leading-tight">
-              Famous Spots Around the Villa
+              {destinationsSection.heading}
             </h2>
-            <p className="text-sm sm:text-base text-sand-light/70">
-              From sea turtle beaches to ancient rock temples, southern Sri Lanka&apos;s highlights are all close by.
-            </p>
+            <p className="text-sm sm:text-base text-sand-light/70">{destinationsSection.subtitle}</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {FAMOUS_DESTINATIONS.map((spot, idx) => (
+            {destinationsSection.items.map((spot, idx) => (
               <div
-                key={spot.name}
+                key={spot.id}
                 data-reveal="up"
                 style={{ '--reveal-delay': `${idx * 65}ms` } as CSSProperties}
                 className="group rounded-3xl border border-white/10 bg-ocean-card/80 p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-terracotta/45 hover:shadow-2xl"
@@ -413,18 +444,18 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start mb-16 sm:mb-20">
             <div className="lg:col-span-6" data-reveal="left">
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-terracotta before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-                Location &amp; Nearby Beaches
+                {locationSection.eyebrow}
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-espresso mt-3 mb-4 leading-tight">
-                Kadurupokuna Road, Goyambokka, Tangalle
+                {locationSection.heading}
               </h2>
               <p className="text-sm sm:text-base text-[#525c64] mb-6 leading-relaxed">
-                Tucked along Kadurupokuna Road in Tangalle, just a short walk to golden bays and local cafes.
+                {locationSection.description}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6">
-                {NEARBY_LANDMARKS.map((lm) => (
-                  <div key={lm.name} className="flex items-center justify-between rounded-xl border border-espresso/10 bg-white px-4 py-2.5 text-xs sm:text-sm">
+                {locationSection.landmarks.map((lm) => (
+                  <div key={lm.id} className="flex items-center justify-between rounded-xl border border-espresso/10 bg-white px-4 py-2.5 text-xs sm:text-sm">
                     <span className="font-medium text-espresso truncate pr-2">{lm.name}</span>
                     <span className="shrink-0 font-bold text-terracotta">{lm.distance}</span>
                   </div>
@@ -433,7 +464,7 @@ export default function HomePage() {
 
               <div className="flex flex-wrap gap-3">
                 <a
-                  href={VILLA_INFO.mapsUrl}
+                  href={settings.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full bg-espresso px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-terracotta"
@@ -442,7 +473,7 @@ export default function HomePage() {
                   Open in Google Maps
                 </a>
                 <a
-                  href={VILLA_INFO.whatsappUrl}
+                  href={settings.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full border border-espresso/20 bg-white px-5 py-2.5 text-xs sm:text-sm font-semibold text-espresso transition-colors hover:border-terracotta hover:text-terracotta"
@@ -455,8 +486,8 @@ export default function HomePage() {
             <div className="lg:col-span-6 flex flex-col gap-5" data-reveal="right">
               <div className="overflow-hidden rounded-3xl border border-espresso/15 bg-white shadow-lg h-[300px] sm:h-[340px]">
                 <iframe
-                  title="Mandodari Twin Villa Tangalle Map"
-                  src={`https://maps.google.com/maps?q=${VILLA_INFO.mapsEmbedQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                  title={`${settings.name} Map`}
+                  src={`https://maps.google.com/maps?q=${settings.mapsEmbedQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
                   className="h-full w-full border-0"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -469,8 +500,8 @@ export default function HomePage() {
                     <Clock size={15} />
                     Check In &amp; Out
                   </div>
-                  <p className="text-xs sm:text-sm text-espresso font-medium">Check in: {VILLA_INFO.checkInWindow}</p>
-                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">Check out: {VILLA_INFO.checkOutWindow}</p>
+                  <p className="text-xs sm:text-sm text-espresso font-medium">Check in: {settings.checkInWindow}</p>
+                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">Check out: {settings.checkOutWindow}</p>
                 </div>
 
                 <div className="rounded-2xl border border-espresso/10 bg-white p-5">
@@ -478,18 +509,22 @@ export default function HomePage() {
                     <CreditCard size={15} />
                     House Rules &amp; Payment
                   </div>
-                  <p className="text-xs sm:text-sm text-espresso font-medium">Visa, Mastercard &amp; Cash</p>
-                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">No smoking &bull; No pets &bull; No parties</p>
+                  <p className="text-xs sm:text-sm text-espresso font-medium">{settings.paymentMethodsText}</p>
+                  <p className="text-xs sm:text-sm text-[#525c64] mt-1">{settings.houseRulesText}</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <FaqSection />
+          <FaqSection
+            faqs={faqs}
+            eyebrow={faqSection.eyebrow}
+            heading={faqSection.heading}
+          />
         </div>
       </section>
 
-      <Footer />
+      <Footer settings={settings} />
     </>
   );
 }

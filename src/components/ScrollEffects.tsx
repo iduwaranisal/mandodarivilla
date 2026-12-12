@@ -7,10 +7,12 @@ import { ArrowUp, CalendarCheck } from 'lucide-react';
 
 export default function ScrollEffects() {
   const pathname = usePathname();
+  const isAdmin = pathname.startsWith('/admin');
   const [progress, setProgress] = useState(0);
   const [showFloating, setShowFloating] = useState(false);
 
   useEffect(() => {
+    if (isAdmin) return;
     let rafId = 0;
 
     const updateScroll = () => {
@@ -43,9 +45,10 @@ export default function ScrollEffects() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [pathname]);
+  }, [pathname, isAdmin]);
 
   useEffect(() => {
+    if (isAdmin) return;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -78,7 +81,9 @@ export default function ScrollEffects() {
       observer.disconnect();
       mutationObserver.disconnect();
     };
-  }, [pathname]);
+  }, [pathname, isAdmin]);
+
+  if (isAdmin) return null;
 
   return (
     <>
