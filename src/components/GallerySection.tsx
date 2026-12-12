@@ -124,8 +124,6 @@ export default function GallerySection({
     return filter === 'all' ? photos : photos.filter((p) => p.cat === filter);
   }, [isPreview, photos, filter]);
 
-  const remainingCount = Math.max(0, photos.length - activePhotos.length);
-
   useEffect(() => {
     if (lightboxIdx === null) return;
     document.body.style.overflow = 'hidden';
@@ -143,12 +141,12 @@ export default function GallerySection({
     };
   }, [lightboxIdx, activePhotos.length]);
 
-  const filters: { id: FilterCat; label: string; count: number }[] = [
-    { id: 'all', label: 'All Photos', count: photos.length },
-    { id: 'exterior', label: 'Villa & Garden', count: photos.filter((p) => p.cat === 'exterior').length },
-    { id: 'pool', label: 'Private Pool', count: photos.filter((p) => p.cat === 'pool').length },
-    { id: 'interior', label: 'Bedrooms & Kitchen', count: photos.filter((p) => p.cat === 'interior').length },
-    { id: 'bath', label: 'Bathrooms', count: photos.filter((p) => p.cat === 'bath').length },
+  const filters: { id: FilterCat; label: string }[] = [
+    { id: 'all', label: 'All Photos' },
+    { id: 'exterior', label: 'Villa & Garden' },
+    { id: 'pool', label: 'Private Pool' },
+    { id: 'interior', label: 'Bedrooms & Kitchen' },
+    { id: 'bath', label: 'Bathrooms' },
   ];
 
   const goPrev = () =>
@@ -179,7 +177,7 @@ export default function GallerySection({
               className="hidden md:inline-flex items-center gap-2 rounded-full border border-coastal-gold/40 bg-white/5 px-6 py-3 text-sm font-semibold text-coastal-gold backdrop-blur-md transition-all hover:border-terracotta hover:bg-terracotta hover:text-white shrink-0"
             >
               <Images size={16} />
-              View All {photos.length} Photos
+              View Full Gallery
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -203,7 +201,7 @@ export default function GallerySection({
                       : 'bg-white/5 text-sand-light/75 border-white/10 hover:border-coastal-gold/50 hover:text-white'
                   }`}
                 >
-                  {f.label} ({f.count})
+                  {f.label}
                 </button>
               ))}
             </div>
@@ -214,9 +212,7 @@ export default function GallerySection({
         {isPreview ? (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-12 lg:auto-rows-[215px] gap-2.5 sm:gap-4">
-              {activePhotos.map((photo, idx) => {
-                const isLastWithMore = idx === activePhotos.length - 1 && remainingCount > 0;
-                return (
+              {activePhotos.map((photo, idx) => (
                   <div
                     key={photo.id}
                     role="button"
@@ -263,15 +259,9 @@ export default function GallerySection({
                       >
                         {photo.caption}
                       </p>
-                      {isLastWithMore && (
-                        <span className="shrink-0 rounded-full bg-terracotta px-2.5 py-1 text-[10px] font-bold text-white shadow">
-                          +{remainingCount} more
-                        </span>
-                      )}
                     </div>
                   </div>
-                );
-              })}
+              ))}
             </div>
 
             {/* Bottom View More CTA Bar */}
@@ -281,7 +271,7 @@ export default function GallerySection({
                 className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-br from-terracotta to-terracotta-dark px-8 py-4 text-sm font-bold text-white shadow-xl shadow-terracotta/30 transition-all hover:-translate-y-0.5 active:scale-95"
               >
                 <Images size={17} />
-                View All {photos.length} Villa Photos
+                View Full Villa Gallery
                 <ArrowRight size={16} />
               </Link>
               <Link

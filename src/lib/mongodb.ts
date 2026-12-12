@@ -31,14 +31,172 @@ interface DnsCacheEntry {
   expiresAt: number;
 }
 
+interface ResolvedUriCacheEntry {
+  rawUri: string;
+  resolvedUri: string;
+  expiresAt: number;
+}
+
+interface DohAnswer {
+  type: number;
+  data: string;
+}
+
+interface DohResponse {
+  Status?: number;
+  Answer?: DohAnswer[];
+}
+
 const DNS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const SRV_URI_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+
 const globalForMongo = globalThis as unknown as {
   _mtvMongoClientPromise?: Promise<MongoClient>;
   _mtvDbInitPromise?: Promise<void>;
   _mtvDnsCache?: Map<string, DnsCacheEntry>;
+  _mtvResolvedUri?: ResolvedUriCacheEntry;
 };
 
 const dnsCache = (globalForMongo._mtvDnsCache ??= new Map<string, DnsCacheEntry>());
+
+async function queryDoh(name: string, type: 'A' | 'SRV' | 'TXT'): Promise<string[]> {
+  const endpoints = [
+    `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`,
+    `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
+  ];
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: 'application/dns-json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) continue;
+      const json = (await res.json()) as DohResponse;
+      if (json.Status === 0 && Array.isArray(json.Answer) && json.Answer.length > 0) {
+        return json.Answer.map((a) => a.data).filter(Boolean);
+      }
+    } catch {
+      // Try next DoH endpoint
+    }
+  }
+  return [];
+}
+
+async function resolveSrvReliably(srvHost: string): Promise<{ name: string; port: number }[]> {
+  // 1. Public DNS (8.8.8.8 / 1.1.1.1)
+  try {
+    const records = await publicDnsResolver.resolveSrv(srvHost);
+    if (records.length > 0) {
+      return records.map((r) => ({ name: r.name, port: r.port }));
+    }
+  } catch {
+    // Fall through
+  }
+
+  // 2. OS DNS
+  try {
+    const records = await dns.promises.resolveSrv(srvHost);
+    if (records.length > 0) {
+      return records.map((r) => ({ name: r.name, port: r.port }));
+    }
+  } catch {
+    // Fall through
+  }
+
+  // 3. DNS-over-HTTPS (works over TCP/443 even when UDP/53 SRV is blocked/flaky)
+  const dohRecords = await queryDoh(srvHost, 'SRV');
+  const parsed: { name: string; port: number }[] = [];
+  for (const rec of dohRecords) {
+    // Format: "<priority> <weight> <port> <target.>"
+    const parts = rec.trim().split(/\s+/);
+    if (parts.length >= 4) {
+      const port = Number(parts[2]);
+      const target = parts[3].replace(/\.$/, '');
+      if (target && Number.isFinite(port) && port > 0) {
+        parsed.push({ name: target, port });
+      }
+    }
+  }
+  return parsed;
+}
+
+async function resolveTxtReliably(host: string): Promise<string[]> {
+  try {
+    const chunks = await publicDnsResolver.resolveTxt(host);
+    if (chunks.length > 0) return chunks.map((c) => c.join(''));
+  } catch {
+    // Fall through
+  }
+  try {
+    const chunks = await dns.promises.resolveTxt(host);
+    if (chunks.length > 0) return chunks.map((c) => c.join(''));
+  } catch {
+    // Fall through
+  }
+  const dohRecords = await queryDoh(host, 'TXT');
+  return dohRecords.map((r) => r.replace(/^"+|"+$/g, '').replace(/"\s+"/g, ''));
+}
+
+/**
+ * Expands a mongodb+srv:// URI into a standard mongodb:// seedlist URI using
+ * Public DNS -> OS DNS -> DNS-over-HTTPS (HTTPS/443) and caches it so transient
+ * ISP/Windows UDP-53 SRV glitches never cause `querySrv ENOTFOUND`.
+ */
+async function expandSrvMongoUri(rawUri: string): Promise<string> {
+  if (!rawUri.startsWith('mongodb+srv://')) {
+    return rawUri;
+  }
+
+  const cached = globalForMongo._mtvResolvedUri;
+  if (cached && cached.rawUri === rawUri && cached.expiresAt > Date.now()) {
+    return cached.resolvedUri;
+  }
+
+  try {
+    // Parse using https:// trick so URL parses credentials, host, path, and searchParams cleanly
+    const parsed = new URL(rawUri.replace(/^mongodb\+srv:\/\//, 'https://'));
+    const srvHost = `_mongodb._tcp.${parsed.hostname}`;
+    const [srvRecords, txtRecords] = await Promise.all([
+      resolveSrvReliably(srvHost),
+      resolveTxtReliably(parsed.hostname),
+    ]);
+
+    if (srvRecords.length === 0) {
+      return cached && cached.rawUri === rawUri ? cached.resolvedUri : rawUri;
+    }
+
+    const params = new URLSearchParams();
+    // Apply TXT record options first (authSource, replicaSet, etc.)
+    for (const txt of txtRecords) {
+      const txtParams = new URLSearchParams(txt);
+      txtParams.forEach((v, k) => params.set(k, v));
+    }
+    // User-supplied URI params override TXT params
+    parsed.searchParams.forEach((v, k) => params.set(k, v));
+    // mongodb+srv implies TLS unless explicitly disabled
+    if (!params.has('tls') && !params.has('ssl')) {
+      params.set('tls', 'true');
+    }
+
+    const auth =
+      parsed.username || parsed.password
+        ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ''}@`
+        : '';
+    const hosts = srvRecords.map((r) => `${r.name}:${r.port}`).join(',');
+    const pathname = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '/';
+    const resolvedUri = `mongodb://${auth}${hosts}${pathname}?${params.toString()}`;
+
+    globalForMongo._mtvResolvedUri = {
+      rawUri,
+      resolvedUri,
+      expiresAt: Date.now() + SRV_URI_CACHE_TTL_MS,
+    };
+    return resolvedUri;
+  } catch {
+    return cached && cached.rawUri === rawUri ? cached.resolvedUri : rawUri;
+  }
+}
 
 async function resolveIPv4Reliably(hostname: string): Promise<string> {
   const cached = dnsCache.get(hostname);
@@ -71,13 +229,25 @@ async function resolveIPv4Reliably(hostname: string): Promise<string> {
       expiresAt: Date.now() + DNS_CACHE_TTL_MS,
     });
     return res.address;
-  } catch (err) {
-    // If transient DNS outage occurs, serve last known good IP instead of crashing
-    if (cached) {
-      return cached.address;
-    }
-    throw err;
+  } catch {
+    // Fall through to DNS-over-HTTPS
   }
+
+  const dohIps = await queryDoh(hostname, 'A');
+  const ipv4 = dohIps.find((ip) => /^\d{1,3}(\.\d{1,3}){3}$/.test(ip));
+  if (ipv4) {
+    dnsCache.set(hostname, {
+      address: ipv4,
+      expiresAt: Date.now() + DNS_CACHE_TTL_MS,
+    });
+    return ipv4;
+  }
+
+  // If transient DNS outage occurs, serve last known good IP instead of crashing
+  if (cached) {
+    return cached.address;
+  }
+  throw new Error(`Unable to resolve IPv4 address for ${hostname}`);
 }
 
 function resilientLookup(
@@ -139,21 +309,39 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
+async function connectMongoClientWithRetry(): Promise<MongoClient> {
+  const rawUri = getMongoUri();
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const uri = await expandSrvMongoUri(rawUri);
+      const client = new MongoClient(uri, {
+        maxPoolSize: 15,
+        minPoolSize: 2,
+        serverSelectionTimeoutMS: 15000,
+        connectTimeoutMS: 15000,
+        socketTimeoutMS: 30000,
+        retryReads: true,
+        retryWrites: true,
+        family: 4,
+        autoSelectFamily: false,
+        lookup: resilientLookup as NonNullable<ConstructorParameters<typeof MongoClient>[1]>['lookup'],
+      });
+      return await client.connect();
+    } catch (err) {
+      lastError = err;
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export async function getMongoClient(): Promise<MongoClient> {
   if (!globalForMongo._mtvMongoClientPromise) {
-    const client = new MongoClient(getMongoUri(), {
-      maxPoolSize: 15,
-      minPoolSize: 2,
-      serverSelectionTimeoutMS: 15000,
-      connectTimeoutMS: 15000,
-      socketTimeoutMS: 30000,
-      retryReads: true,
-      retryWrites: true,
-      family: 4,
-      autoSelectFamily: false,
-      lookup: resilientLookup as NonNullable<ConstructorParameters<typeof MongoClient>[1]>['lookup'],
-    });
-    globalForMongo._mtvMongoClientPromise = client.connect().catch((err) => {
+    globalForMongo._mtvMongoClientPromise = connectMongoClientWithRetry().catch((err) => {
       globalForMongo._mtvMongoClientPromise = undefined;
       throw err;
     });

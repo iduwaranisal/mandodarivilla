@@ -74,7 +74,7 @@ export default async function GalleryPage({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-coastal-gold before:h-0.5 before:w-8 sm:before:w-10 before:bg-terracotta">
-                {content.gallerySection.eyebrow} &bull; {gallery.length} Photos
+                {content.gallerySection.eyebrow}
               </span>
               <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold text-white mt-3 mb-3 leading-tight">
                 {content.gallerySection.heading}
