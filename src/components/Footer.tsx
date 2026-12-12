@@ -36,7 +36,7 @@ export default function Footer({ settings }: FooterProps) {
             <ul className="flex flex-col gap-2.5 text-sm text-sand-light/70">
               <li><Link href="/#story" className="hover:text-terracotta transition-colors">The Villa Story</Link></li>
               <li><Link href="/#suites" className="hover:text-terracotta transition-colors">Rates &amp; Packages</Link></li>
-              <li><Link href="/#gallery" className="hover:text-terracotta transition-colors">Photo Gallery</Link></li>
+              <li><Link href="/gallery" className="hover:text-terracotta transition-colors">Photo Gallery</Link></li>
               <li><Link href="/booking" className="hover:text-terracotta transition-colors">Live Booking Calendar</Link></li>
             </ul>
           </div>

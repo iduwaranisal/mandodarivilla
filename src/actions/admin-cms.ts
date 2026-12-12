@@ -17,6 +17,7 @@ function revalidateAllSite() {
   revalidateTag(CACHE_TAG_SITE, { expire: 0 });
   revalidatePath('/');
   revalidatePath('/booking');
+  revalidatePath('/gallery');
   revalidatePath('/admin');
   revalidatePath('/admin/packages');
   revalidatePath('/admin/gallery');

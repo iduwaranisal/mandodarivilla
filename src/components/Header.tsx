@@ -15,6 +15,7 @@ export default function Header({ settings }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const isBooking = pathname === '/booking';
+  const isSubPage = pathname !== '/';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -33,18 +34,18 @@ export default function Header({ settings }: HeaderProps) {
   }, [menuOpen]);
 
   const navItems = [
-    { href: isBooking ? '/#story' : '#story', label: 'The Villa' },
-    { href: isBooking ? '/#amenities' : '#amenities', label: 'Amenities' },
-    { href: isBooking ? '/#suites' : '#suites', label: 'Rates & Stay' },
-    { href: isBooking ? '/#gallery' : '#gallery', label: 'Gallery' },
-    { href: isBooking ? '/#location' : '#location', label: 'Location & FAQ' },
+    { href: isSubPage ? '/#story' : '#story', label: 'The Villa' },
+    { href: isSubPage ? '/#amenities' : '#amenities', label: 'Amenities' },
+    { href: isSubPage ? '/#suites' : '#suites', label: 'Rates & Stay' },
+    { href: '/gallery', label: 'Gallery' },
+    { href: isSubPage ? '/#location' : '#location', label: 'Location & FAQ' },
   ];
 
   return (
     <header
       id="top"
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
-        scrolled || isBooking || menuOpen
+        scrolled || isSubPage || menuOpen
           ? 'bg-ocean-deep/94 backdrop-blur-lg py-2.5 sm:py-3 border-b border-white/10 shadow-xl'
           : 'bg-transparent py-3.5 sm:py-5'
       }`}
