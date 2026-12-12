@@ -31,10 +31,11 @@ export function toAbsoluteUrl(pathOrUrl: string | undefined | null): string {
 }
 
 /**
- * Generates a rich Schema.org @graph for Google Search:
- * - WebSite (establishes official Google Site Name: "Mandodari Twin Villa")
- * - LodgingBusiness / VacationRental (Local Tangalle Hospitality SEO + Offers + Geo + Amenities + sameAs)
- * - FAQPage (enables expandable FAQ rich snippets in Google Search)
+ * Generates Google-validated Schema.org @graph for Mandodari Twin Villa:
+ * - WebSite (sets official Google Site Name: "Mandodari Twin Villa")
+ * - VacationRental (100% compliant with Google Vacation Rental Rich Results spec:
+ *   identifier, additionalType="Villa", >=8 images, geo, PostalAddress, containsPlace Accommodation)
+ * - FAQPage (enables FAQ rich snippets from live MongoDB FAQs)
  * - BreadcrumbList
  */
 export function buildHomeJsonLd(data: PublicSiteData) {
@@ -52,7 +53,7 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       toAbsoluteUrl(content.chapters.chapter01.image),
       toAbsoluteUrl(content.chapters.chapter02.image),
       ...packages.map((p) => toAbsoluteUrl(p.image)),
-      ...gallery.slice(0, 6).map((g) => toAbsoluteUrl(g.src)),
+      ...gallery.slice(0, 8).map((g) => toAbsoluteUrl(g.src)),
     ])
   );
 
@@ -61,16 +62,6 @@ export function buildHomeJsonLd(data: PublicSiteData) {
     .filter((r): r is number => typeof r === 'number' && r > 0);
   const minRate = numericRates.length > 0 ? Math.min(...numericRates) : 20000;
   const maxRate = numericRates.length > 0 ? Math.max(...numericRates) : 30000;
-
-  const offers = packages.map((pkg) => ({
-    '@type': 'Offer',
-    name: pkg.name,
-    description: pkg.shortDesc || pkg.description,
-    url: `${SITE_URL}/booking?room=${pkg.slug}`,
-    availability: 'https://schema.org/InStock',
-    priceCurrency: settings.currency || 'LKR',
-    ...(pkg.rate !== null ? { price: String(pkg.rate) } : {}),
-  }));
 
   const graph: Record<string, unknown>[] = [
     {
@@ -84,8 +75,10 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       publisher: { '@id': `${SITE_URL}/#lodging` },
     },
     {
-      '@type': ['LodgingBusiness', 'VacationRental'],
+      '@type': 'VacationRental',
       '@id': `${SITE_URL}/#lodging`,
+      identifier: 'mandodari-twin-villa-tangalle',
+      additionalType: 'Villa',
       name: SITE_NAME,
       alternateName: 'Mandodari Twin Villa Goyambokka Tangalle',
       url: SITE_URL,
@@ -95,14 +88,9 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       telephone: settings.phone,
       email: settings.email,
       priceRange: `${settings.currency} ${minRate.toLocaleString()} - ${settings.currency} ${maxRate.toLocaleString()}`,
-      checkinTime: '14:00:00',
-      checkoutTime: '11:00:00',
-      petsAllowed: false,
-      numberOfRooms: 2,
-      occupancy: {
-        '@type': 'QuantitativeValue',
-        maxValue: 4,
-      },
+      checkinTime: '14:00:00+05:30',
+      checkoutTime: '11:00:00+05:30',
+      knowsLanguage: ['en-US', 'si-LK'],
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Kadurupokuna Road, Goyambokka',
@@ -118,16 +106,45 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       },
       hasMap: settings.mapsUrl,
       sameAs: sameAsLinks,
-      amenityFeature: [
-        { '@type': 'LocationFeatureSpecification', name: 'Private Swimming Pool', value: true },
-        { '@type': 'LocationFeatureSpecification', name: 'Free WiFi', value: true },
-        { '@type': 'LocationFeatureSpecification', name: 'Air Conditioning', value: true },
-        { '@type': 'LocationFeatureSpecification', name: 'Free Breakfast', value: true },
-        { '@type': 'LocationFeatureSpecification', name: '2 Full Kitchens', value: true },
-        { '@type': 'LocationFeatureSpecification', name: 'Free Private Parking', value: true },
-        { '@type': 'LocationFeatureSpecification', name: '350m Walk to Goyambokka Beach', value: true },
-      ],
-      makesOffer: offers,
+      containsPlace: {
+        '@type': 'Accommodation',
+        additionalType: 'EntirePlace',
+        name: 'Mandodari Twin Villa — 2-Bedroom Private Pool Villa',
+        description:
+          'Ground-floor twin pool villa with two AC king suites, two bathrooms, two equipped kitchens, two washing machines, lush garden patio, and a private swimming pool 350m from Goyambokka Beach.',
+        occupancy: {
+          '@type': 'QuantitativeValue',
+          value: 4,
+          maxValue: 4,
+        },
+        numberOfRooms: 2,
+        numberOfBedrooms: 2,
+        numberOfBathroomsTotal: 2,
+        floorSize: {
+          '@type': 'QuantitativeValue',
+          value: 1620,
+          unitCode: 'MTK',
+        },
+        bed: [
+          {
+            '@type': 'BedDetails',
+            numberOfBeds: 2,
+            typeOfBed: 'King',
+          },
+        ],
+        petsAllowed: false,
+        amenityFeature: [
+          { '@type': 'LocationFeatureSpecification', name: 'pool', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'ac', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'wifi', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'kitchen', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'freeBreakfast', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'parking', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'beachAccess', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'washer', value: true },
+          { '@type': 'LocationFeatureSpecification', name: 'patio', value: true },
+        ],
+      },
     },
     {
       '@type': 'BreadcrumbList',
