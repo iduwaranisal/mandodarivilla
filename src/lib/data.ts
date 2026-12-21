@@ -249,7 +249,7 @@ export const getPublicSiteData = unstable_cache(
   ['mtv-public-site-data'],
   {
     tags: [CACHE_TAG_SITE],
-    revalidate: 300,
+    revalidate: 3600,
   }
 );
 

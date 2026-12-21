@@ -6,9 +6,8 @@ import Footer from '@/components/Footer';
 import GallerySection from '@/components/GallerySection';
 import { getPublicSiteData } from '@/lib/data';
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
-import type { GalleryCategory } from '@/types/villa';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Photo Gallery — Pool, Suites & Garden in Tangalle',
@@ -35,22 +34,8 @@ export const metadata: Metadata = {
   },
 };
 
-const VALID_CATS = new Set<GalleryCategory>(['exterior', 'pool', 'interior', 'bath']);
-
-export default async function GalleryPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ cat?: string }>;
-}) {
-  const [{ settings, content, gallery }, sp] = await Promise.all([
-    getPublicSiteData(),
-    searchParams,
-  ]);
-
-  const rawCat = typeof sp.cat === 'string' ? sp.cat : '';
-  const initialFilter = VALID_CATS.has(rawCat as GalleryCategory)
-    ? (rawCat as GalleryCategory)
-    : 'all';
+export default async function GalleryPage() {
+  const { settings, content, gallery } = await getPublicSiteData();
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -102,7 +87,6 @@ export default async function GalleryPage({
           heading={content.gallerySection.heading}
           subtitle={content.gallerySection.subtitle}
           mode="full"
-          initialFilter={initialFilter}
         />
 
         {/* Bottom Booking CTA */}

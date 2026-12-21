@@ -29,7 +29,7 @@ const channelSyncSchema = z.object({
   bookingComEnabled: z.boolean(),
   airbnbIcalUrl: optionalUrl,
   airbnbEnabled: z.boolean(),
-  autoSyncIntervalMinutes: z.coerce.number().int().min(2).max(120),
+  autoSyncIntervalMinutes: z.coerce.number().int().min(5).max(1440),
 });
 
 export async function saveChannelSyncAction(

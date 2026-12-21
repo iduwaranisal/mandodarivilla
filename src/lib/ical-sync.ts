@@ -75,7 +75,7 @@ export async function saveChannelSyncConfig(patch: {
     bookingComEnabled: Boolean(patch.bookingComEnabled),
     airbnbIcalUrl: patch.airbnbIcalUrl.trim(),
     airbnbEnabled: Boolean(patch.airbnbEnabled),
-    autoSyncIntervalMinutes: Math.max(2, Math.min(120, Math.floor(patch.autoSyncIntervalMinutes) || 10)),
+    autoSyncIntervalMinutes: Math.max(5, Math.min(1440, Math.floor(patch.autoSyncIntervalMinutes) || 180)),
   };
 
   await db.collection<{ _id: string }>('channel_sync').updateOne(
@@ -381,13 +381,13 @@ export async function runAllIcalSyncs(): Promise<ChannelSyncRunResult> {
 
 /**
  * Automatic zero-config background sync triggered on booking/admin page loads
- * ONLY when stale beyond autoSyncIntervalMinutes (default 10m).
- * Fast-paths in 0ms when fresh so SSR speed stays blazing fast!
+ * ONLY when stale beyond autoSyncIntervalMinutes (default 180m / 3h).
+ * Fast-paths in 0ms when checked recently so SSR & Fluid CPU stay minimal.
  */
 export async function syncIcalFeedsIfStale(blocking = false): Promise<void> {
   const nowMs = Date.now();
-  // Fast in-memory check (avoid extra DB read within 2 minutes)
-  if (globalForSync._mtvLastAutoCheckMs && nowMs - globalForSync._mtvLastAutoCheckMs < 2 * 60 * 1000) {
+  // Fast in-memory check (avoid extra DB read within 30 minutes)
+  if (globalForSync._mtvLastAutoCheckMs && nowMs - globalForSync._mtvLastAutoCheckMs < 30 * 60 * 1000) {
     return;
   }
 
@@ -398,7 +398,7 @@ export async function syncIcalFeedsIfStale(blocking = false): Promise<void> {
       return;
     }
 
-    const intervalMs = Math.max(2, config.autoSyncIntervalMinutes || 10) * 60 * 1000;
+    const intervalMs = Math.max(5, config.autoSyncIntervalMinutes || 180) * 60 * 1000;
     const lastMs = config.lastSyncAt ? Date.parse(config.lastSyncAt) : 0;
     if (!lastMs || nowMs - lastMs >= intervalMs) {
       const promise = runAllIcalSyncs().catch((err) => {

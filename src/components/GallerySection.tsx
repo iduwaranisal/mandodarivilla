@@ -117,6 +117,15 @@ export default function GallerySection({
 
   const isPreview = mode === 'preview';
 
+  // Read ?cat= query param on the client so /gallery stays statically cached (ISR)
+  useEffect(() => {
+    if (isPreview) return;
+    const cat = new URLSearchParams(window.location.search).get('cat');
+    if (cat === 'exterior' || cat === 'pool' || cat === 'interior' || cat === 'bath') {
+      setFilter(cat);
+    }
+  }, [isPreview]);
+
   const activePhotos = useMemo(() => {
     if (isPreview) {
       return pickCuratedPreviewPhotos(photos, 10);

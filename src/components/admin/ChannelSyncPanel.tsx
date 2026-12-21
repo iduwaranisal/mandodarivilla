@@ -35,7 +35,7 @@ export default function ChannelSyncPanel({ initialConfig }: ChannelSyncPanelProp
         bookingComEnabled: Boolean(bookingComIcalUrl.trim()),
         airbnbIcalUrl,
         airbnbEnabled: Boolean(airbnbIcalUrl.trim()),
-        autoSyncIntervalMinutes: initialConfig.autoSyncIntervalMinutes || 10,
+        autoSyncIntervalMinutes: initialConfig.autoSyncIntervalMinutes || 180,
       });
       if (!res.ok) {
         setErrorMsg(res.error);

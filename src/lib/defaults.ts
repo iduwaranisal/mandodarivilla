@@ -14,7 +14,7 @@ export const DEFAULT_CHANNEL_SYNC: ChannelSyncConfig = {
   airbnbIcalUrl:
     'https://www.airbnb.com/calendar/ical/t/82b67b3d8702488fa515fbc43a67008a.ics',
   airbnbEnabled: true,
-  autoSyncIntervalMinutes: 10,
+  autoSyncIntervalMinutes: 180,
   exportToken: 'mtv_ical_9e4c7a2b8f1d6e3a5c0b9d4f',
   status: {
     booking_com: { eventsFound: 0, nightsBlocked: 0, conflicts: [] },

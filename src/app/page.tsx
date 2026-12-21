@@ -25,7 +25,7 @@ import { getPublicSiteData } from '@/lib/data';
 import { buildHomeJsonLd } from '@/lib/seo';
 import type { AmenityIconKey } from '@/types/villa';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 function getAmenityIcon(key: AmenityIconKey) {
   switch (key) {
