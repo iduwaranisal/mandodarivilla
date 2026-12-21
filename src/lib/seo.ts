@@ -5,20 +5,19 @@ export const SITE_NAME = 'Mandodari Twin Villa';
 
 export const SEO_KEYWORDS: string[] = [
   'Mandodari Twin Villa',
-  'Tangalle villa',
-  'private pool villa Tangalle',
-  'villa in Tangalle',
-  'Goyambokka villa',
+  'Tangalle bed and breakfast',
+  'boutique guesthouse Tangalle',
+  'Goyambokka accommodation',
   'villa near Goyambokka Beach',
-  'Tangalle beach villa',
-  'private pool villa Sri Lanka',
-  '2 bedroom villa Tangalle',
-  'family villa Tangalle',
-  'couple villa Tangalle',
-  'Silent Beach Tangalle villa',
-  'Red Beach Tangalle villa',
-  'Tangalle holiday villa',
-  'best villas in Tangalle Sri Lanka',
+  'Tangalle beach guesthouse',
+  'Tangalle pool suites',
+  '2 suite villa Tangalle',
+  'family stay Tangalle',
+  'couple suite Tangalle',
+  'Silent Beach Tangalle accommodation',
+  'Red Beach Tangalle stay',
+  'Tangalle holiday accommodation',
+  'best stays in Tangalle Sri Lanka',
 ];
 
 export function toAbsoluteUrl(pathOrUrl: string | undefined | null): string {
@@ -31,10 +30,10 @@ export function toAbsoluteUrl(pathOrUrl: string | undefined | null): string {
 }
 
 /**
- * Generates Google-validated Schema.org @graph for Mandodari Twin Villa:
+ * Generates Schema.org @graph for Mandodari Twin Villa:
  * - WebSite (sets official Google Site Name: "Mandodari Twin Villa")
- * - VacationRental (100% compliant with Google Vacation Rental Rich Results spec:
- *   identifier, additionalType="Villa", >=8 images, geo, PostalAddress, containsPlace Accommodation)
+ * - BedAndBreakfast (reflects 2 separately bookable AC king suites with daily breakfast,
+ *   housekeeping, on-site management, and minimum stay of 1 night)
  * - FAQPage (enables FAQ rich snippets from live MongoDB FAQs)
  * - BreadcrumbList
  */
@@ -75,10 +74,9 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       publisher: { '@id': `${SITE_URL}/#lodging` },
     },
     {
-      '@type': 'VacationRental',
+      '@type': 'BedAndBreakfast',
       '@id': `${SITE_URL}/#lodging`,
       identifier: 'mandodari-twin-villa-tangalle',
-      additionalType: 'Villa',
       name: SITE_NAME,
       alternateName: 'Mandodari Twin Villa Goyambokka Tangalle',
       url: SITE_URL,
@@ -90,6 +88,8 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       priceRange: `${settings.currency} ${minRate.toLocaleString()} - ${settings.currency} ${maxRate.toLocaleString()}`,
       checkinTime: '14:00:00+05:30',
       checkoutTime: '11:00:00+05:30',
+      numberOfRooms: 2,
+      petsAllowed: false,
       knowsLanguage: ['en-US', 'si-LK'],
       address: {
         '@type': 'PostalAddress',
@@ -106,45 +106,48 @@ export function buildHomeJsonLd(data: PublicSiteData) {
       },
       hasMap: settings.mapsUrl,
       sameAs: sameAsLinks,
-      containsPlace: {
-        '@type': 'Accommodation',
-        additionalType: 'EntirePlace',
-        name: 'Mandodari Twin Villa — 2-Bedroom Private Pool Villa',
-        description:
-          'Ground-floor twin pool villa with two AC king suites, two bathrooms, two equipped kitchens, two washing machines, lush garden patio, and a private swimming pool 350m from Goyambokka Beach.',
-        occupancy: {
-          '@type': 'QuantitativeValue',
-          value: 4,
-          maxValue: 4,
-        },
-        numberOfRooms: 2,
-        numberOfBedrooms: 2,
-        numberOfBathroomsTotal: 2,
-        floorSize: {
-          '@type': 'QuantitativeValue',
-          value: 1620,
-          unitCode: 'MTK',
-        },
-        bed: [
-          {
-            '@type': 'BedDetails',
-            numberOfBeds: 2,
-            typeOfBed: 'King',
+      amenityFeature: [
+        { '@type': 'LocationFeatureSpecification', name: 'Outdoor Swimming Pool', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Free Breakfast', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Air Conditioning', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Free WiFi', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Private Bathrooms', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Kitchen Facilities', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Daily Housekeeping', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Daily On-Site Management', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Free Parking', value: true },
+        { '@type': 'LocationFeatureSpecification', name: 'Beach Access', value: true },
+      ],
+      containsPlace: [
+        {
+          '@type': 'HotelRoom',
+          name: 'Twin Suite Wing A',
+          description:
+            'Independently bookable ground-floor AC king canopy suite with private bathroom, kitchen, washer, patio, pool access, and free daily breakfast.',
+          occupancy: {
+            '@type': 'QuantitativeValue',
+            value: 2,
+            maxValue: 2,
           },
-        ],
-        petsAllowed: false,
-        amenityFeature: [
-          { '@type': 'LocationFeatureSpecification', name: 'pool', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'ac', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'wifi', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'kitchen', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'freeBreakfast', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'parking', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'beachAccess', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'washer', value: true },
-          { '@type': 'LocationFeatureSpecification', name: 'patio', value: true },
-        ],
-      },
+          numberOfBedrooms: 1,
+          numberOfBathroomsTotal: 1,
+          bed: [{ '@type': 'BedDetails', numberOfBeds: 1, typeOfBed: 'King' }],
+        },
+        {
+          '@type': 'HotelRoom',
+          name: 'Twin Suite Wing B',
+          description:
+            'Independently bookable ground-floor AC king canopy suite with private bathroom, kitchen, washer, patio, pool access, and free daily breakfast.',
+          occupancy: {
+            '@type': 'QuantitativeValue',
+            value: 2,
+            maxValue: 2,
+          },
+          numberOfBedrooms: 1,
+          numberOfBathroomsTotal: 1,
+          bed: [{ '@type': 'BedDetails', numberOfBeds: 1, typeOfBed: 'King' }],
+        },
+      ],
     },
     {
       '@type': 'BreadcrumbList',

@@ -8,9 +8,9 @@ import { buildBookingJsonLd, SITE_NAME, SITE_URL } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Book Direct & Live Availability — Tangalle Private Pool Villa',
+  title: 'Book Direct & Live Availability — 2-Suite Bed & Breakfast in Tangalle',
   description:
-    'Check real-time room and full-villa availability at Mandodari Twin Villa in Goyambokka, Tangalle, Sri Lanka. Book direct with instant date locking, private pool, and free breakfast.',
+    'Check real-time availability for both suites at Mandodari Twin Villa in Goyambokka, Tangalle, Sri Lanka. Minimum stay 1 night, pool access, daily housekeeping, and free breakfast.',
   alternates: {
     canonical: '/booking',
   },
@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: `Book Direct & Live Availability | ${SITE_NAME}, Tangalle`,
     description:
-      'Live calendar for Mandodari Twin Villa in Goyambokka, Tangalle. Reserve the Entire Twin Villa or a Private Twin Wing with zero double bookings.',
+      'Live calendar for Mandodari Twin Villa in Goyambokka, Tangalle. Book an individual Twin Suite Wing or both suites together with zero double bookings.',
     images: [
       {
         url: `${SITE_URL}/images/booking/b01.jpg`,
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} Private Pool in Goyambokka, Tangalle`,
+        alt: `${SITE_NAME} Garden Pool in Goyambokka, Tangalle`,
       },
     ],
   },

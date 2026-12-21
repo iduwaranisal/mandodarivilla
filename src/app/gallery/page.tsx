@@ -11,9 +11,9 @@ import type { GalleryCategory } from '@/types/villa';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Photo Gallery — Private Pool, Suites & Garden in Tangalle',
+  title: 'Photo Gallery — Pool, Suites & Garden in Tangalle',
   description:
-    'Explore real photos of Mandodari Twin Villa in Goyambokka, Tangalle — private tiered swimming pool, AC king canopy bedrooms, kitchens, bathrooms, and lush coastal garden.',
+    'Explore real photos of Mandodari Twin Villa in Goyambokka, Tangalle — tiered swimming pool, two AC king canopy suites, kitchens, bathrooms, and lush coastal garden.',
   alternates: {
     canonical: '/gallery',
   },
@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: `Photo Gallery | ${SITE_NAME}, Goyambokka, Tangalle`,
     description:
-      'Tour our private pool villa in Goyambokka, Tangalle through real photos of the pool, garden patio, king suites, kitchens, and bathrooms.',
+      'Tour our 2-suite Bed & Breakfast guesthouse in Goyambokka, Tangalle through real photos of the pool, garden patio, king suites, kitchens, and bathrooms.',
     images: [
       {
         url: `${SITE_URL}/images/new-jpg/IMG_4946.jpg`,
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} Private Pool and Garden Gallery`,
+        alt: `${SITE_NAME} Pool and Garden Gallery`,
       },
     ],
   },
@@ -112,7 +112,7 @@ export default async function GalleryPage({
               {settings.tagline}
             </span>
             <h2 className="font-serif text-2xl sm:text-4xl font-semibold text-white mt-2 mb-3">
-              Ready for Your Private Pool Escape?
+              Ready for Your Coastal Stay in Tangalle?
             </h2>
             <p className="max-w-xl mx-auto text-sm sm:text-base text-sand-light/75 mb-6">
               Check live room and full-villa availability and lock your dates directly with zero overbooking.

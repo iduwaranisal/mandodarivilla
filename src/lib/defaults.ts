@@ -32,7 +32,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   shortAddress: 'Goyambokka, Tangalle',
   phone: '+94 71 153 9315',
   displayPhone: '071 153 9315',
-  email: 'mandodaritwinvilla@gamail.com',
+  email: 'mandodaritwinvilla@gmail.com',
   whatsappNumber: '+94711539315',
   whatsappUrl: 'https://api.whatsapp.com/send?phone=%2B94711539315',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61594344816504',
@@ -48,9 +48,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   paymentMethodsText: 'Visa, Mastercard & Cash',
   houseRulesText: 'No smoking • No pets • No parties',
   currency: 'LKR',
-  seoTitle: 'Mandodari Twin Villa | Private Pool Villa in Goyambokka, Tangalle, Sri Lanka',
+  seoTitle: 'Mandodari Twin Villa | 2-Suite Bed & Breakfast with Pool in Goyambokka, Tangalle',
   seoDescription:
-    'Book Mandodari Twin Villa in Goyambokka, Tangalle — a private 2-bedroom pool villa just 350m from Goyambokka Beach & near Silent Beach. AC king suites, 2 kitchens, lush garden, and free breakfast.',
+    'Book Mandodari Twin Villa in Goyambokka, Tangalle — a 2-suite Bed & Breakfast guesthouse just 350m from Goyambokka Beach. Two separately bookable AC king suites with private bathrooms, pool, daily housekeeping, on-site management, and free breakfast.',
   footerCopyright: '© 2026 Mandodari Twin Villa, Goyambokka, Tangalle, Sri Lanka.',
   footerBadges: '',
   minNights: 1,
@@ -63,27 +63,27 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   hero: {
     eyebrow: 'Goyambokka, Tangalle',
-    headline: 'Your Private Pool Villa Near Goyambokka Beach.',
+    headline: 'Two Boutique King Suites with Pool Near Goyambokka Beach.',
     subtitle:
-      'Two AC king bedrooms, a private swimming pool, two kitchens, and free breakfast on a quiet garden lane just 350 m from the beach.',
+      'Two separately bookable AC king suites with private bathrooms, kitchens, swimming pool, daily housekeeping, on-site management, and free breakfast — just 350 m from the beach.',
     primaryCtaLabel: 'Check Dates & Reserve →',
-    secondaryCtaLabel: 'View Villa & Rates',
+    secondaryCtaLabel: 'View Suites & Rates',
     backgroundImage: '/images/booking/b01.jpg',
     stats: [
       { label: 'Location', value: 'Goyambokka, Tangalle' },
-      { label: 'Villa Size & Beds', value: '1,620 m² • 2 King Suites' },
-      { label: 'Direct Line', value: '071 153 9315' },
-      { label: 'Full Villa Rate', value: 'LKR 30,000 / 4 Guests' },
+      { label: 'Accommodation', value: '2 Separately Bookable Suites' },
+      { label: 'Minimum Stay', value: '1 Night • Free Breakfast' },
+      { label: 'Suite Rates', value: 'From LKR 15,000 / Night' },
     ],
   },
   chapters: {
     chapter01: {
       number: '01',
-      eyebrow: 'The Villa',
+      eyebrow: 'The Suites',
       title: 'Two Quiet Wings Around One Garden Patio.',
       description:
-        'Built on one easy ground floor level, Mandodari Twin Villa gives you two private AC king bedrooms, two bathrooms, two kitchens, and two washing machines opening onto a shaded patio.',
-      ctaLabel: 'Book the Villa →',
+        'Built on one easy ground floor level, Mandodari Twin Villa offers two independently bookable AC king suites — each with its own entrance, private bathroom, kitchen, and washing machine opening onto a shaded patio.',
+      ctaLabel: 'Book a Suite →',
       ctaHref: '/booking',
       image: '/images/cover.jpg',
       badgeHighlight: '1,620 m²',
@@ -91,14 +91,14 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     },
     chapter02: {
       number: '02',
-      eyebrow: 'Private Pool',
+      eyebrow: 'Garden Pool',
       title: 'Sunny Afternoons & Calm Evening Swims.',
       description:
-        'Walk straight from your patio to a clean, private pool surrounded by sun loungers and palms. It stays open all year, lit up softly after sunset, just for your group.',
+        'Walk straight from your patio to a clean, tiered swimming pool surrounded by sun loungers and palms. Open all year and lit softly after sunset for our staying guests.',
       ctaLabel: 'See Pool Photos →',
       ctaHref: '#gallery',
       image: '/images/new-jpg/IMG_4946.jpg',
-      badgeHighlight: 'Private Pool',
+      badgeHighlight: 'Garden Pool',
       badgeText: 'Open All Year',
     },
     chapter03: {
@@ -119,7 +119,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       {
         id: 'am-pool',
         icon: 'waves',
-        title: 'Private Pool',
+        title: 'Garden Pool',
         desc: 'Tiered outdoor pool with waterfall, night lighting, and sun loungers.',
       },
       {
@@ -149,20 +149,20 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       {
         id: 'am-parking',
         icon: 'car',
-        title: 'Private Parking',
-        desc: 'Free gated parking right inside the villa grounds.',
+        title: 'Parking & On-Site Staff',
+        desc: 'Free gated parking, daily housekeeping, and on-site management.',
       },
     ],
   },
   suitesSection: {
     eyebrow: 'Rates & Stays',
-    heading: 'Your Private Villa in Goyambokka',
+    heading: 'Book One Suite or Both Wings',
     subtitle:
-      'Book the full 2 bedroom villa for up to 4 guests at LKR 30,000 per night with breakfast, or select our private couple wing.',
+      'Two independent AC king suites can be booked separately by different guests on the same dates (from LKR 15,000/night), or together as both wings (LKR 25,000/night). Minimum stay: 1 night.',
     highlights: [
       {
         id: 'hl-1',
-        title: 'Private Pool',
+        title: 'Garden Pool',
         detail: 'Clean tiered pool with waterfall and night lights, open all year.',
       },
       {
@@ -172,13 +172,13 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       },
       {
         id: 'hl-3',
-        title: '2 Kitchens & Washers',
-        detail: 'Fridge, stove, kettle, toaster, tableware, and two washing machines.',
+        title: 'Daily Housekeeping',
+        detail: 'Daily on-site management, housekeeping included, and private bathrooms.',
       },
       {
         id: 'hl-4',
         title: 'Breakfast & Parking',
-        detail: 'Free breakfast, free WiFi, and private parking inside the gate.',
+        detail: 'Free daily breakfast, free WiFi, and gated parking inside the property.',
       },
     ],
   },
@@ -277,42 +277,42 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     eyebrow: 'Live Availability & Instant Booking',
     heading: 'Reserve Your Stay',
     subtitle:
-      'Live calendar synced directly with our villa schedule. Pick available dates to lock in your private pool stay with zero double bookings.',
+      'Live calendar synced directly with both Suite Wing A and Suite Wing B. Book an individual suite separately or reserve both wings together — minimum stay 1 night.',
     policyNote:
-      'Includes free daily breakfast, private pool access, high-speed WiFi, and gated parking. Whole villa exclusivity guaranteed.',
+      'Includes free daily breakfast, pool access, daily housekeeping, on-site management, high-speed WiFi, and gated parking. Minimum stay: 1 night.',
   },
 };
 
 export const DEFAULT_PACKAGES: Omit<VillaPackageDoc, 'id'>[] = [
   {
     slug: 'entire-twin-villa',
-    name: 'Entire Twin Villa',
-    badge: 'Full Villa • Up to 4 Guests',
+    name: 'Both Twin Suites',
+    badge: '2 Suites • Up to 4 Guests',
     capacity: 'Up to 4 Adults',
     maxGuests: 4,
-    rate: 30000,
-    rateLabel: 'LKR 30,000 / night',
+    rate: 25000,
+    rateLabel: 'LKR 25,000 / night',
     image: '/images/new-jpg/IMG_4980.jpg',
-    shortDesc: '2 King AC Bedrooms • 2 Bathrooms • 2 Kitchens • Free Breakfast',
+    shortDesc: '2 King AC Suites • 2 Private Bathrooms • 2 Kitchens • Free Breakfast',
     description:
-      'The whole ground floor villa is yours: two king bedrooms with AC, two bathrooms, two kitchens, two washing machines, a garden patio, and your own private pool.',
-    tags: ['2 King Beds', 'Private Pool', 'Free Breakfast', '2 Kitchens'],
+      'Reserve both ground-floor suites together for families or friends: two AC king bedrooms, two private bathrooms, two kitchens, two washing machines, garden patio, and pool access.',
+    tags: ['2 King Suites', 'Pool Access', 'Free Breakfast', '2 Kitchens'],
     inventoryMode: 'entire_villa',
     active: true,
     sortOrder: 1,
   },
   {
     slug: 'couple-retreat',
-    name: 'Private Twin Wing',
-    badge: 'Couples • 1 or 2 Guests',
+    name: 'Twin Suite Wing',
+    badge: '1 Suite • 1 or 2 Guests',
     capacity: '1 or 2 Guests',
     maxGuests: 2,
-    rate: 20000,
-    rateLabel: 'LKR 20,000 / night',
+    rate: 15000,
+    rateLabel: 'LKR 15,000 / night',
     image: '/images/new-jpg/IMG_4958.jpg',
-    shortDesc: '1 King Canopy Suite • Pool & Garden Access • Free Breakfast',
+    shortDesc: '1 King Canopy Suite • Private Bath & Kitchen • Pool Access • Free Breakfast',
     description:
-      'A quiet private wing for couples, just a short walk from Goyambokka Beach. Includes a king canopy bed, AC, private entrance, kitchen, pool access, and breakfast.',
+      'An independently bookable ground-floor suite just 350 m from Goyambokka Beach. Includes a king canopy bed, AC, private entrance, private bathroom, kitchen, pool access, daily housekeeping, and breakfast.',
     tags: ['King Canopy Bed', 'Private Entrance', 'Pool Access', 'Free Breakfast'],
     inventoryMode: 'single_wing',
     active: true,
@@ -359,39 +359,45 @@ export const DEFAULT_GALLERY: Omit<GalleryPhotoDoc, 'id'>[] = [
 
 export const DEFAULT_FAQS: Omit<FaqItemDoc, 'id'>[] = [
   {
-    q: 'What is included in LKR 30,000 per night?',
-    a: 'The entire villa for up to 4 guests: 2 AC king bedrooms, 2 bathrooms, 2 kitchens, 2 washing machines, free WiFi, private pool, parking, and free breakfast.',
+    q: 'Can the two suites be booked separately by different guests?',
+    a: 'Yes. Mandodari Twin Villa has two independently bookable AC king suites (each with its own entrance, private bathroom, kitchen, and washer). Two unrelated parties can stay at the same time from LKR 15,000 per suite, or book both suites together for LKR 25,000 per night.',
     sortOrder: 1,
+    active: true,
+  },
+  {
+    q: 'What is the minimum stay, and are housekeeping & breakfast included?',
+    a: 'The minimum stay is just 1 night. Free daily breakfast, daily housekeeping, on-site management, high-speed WiFi, pool access, and gated parking are all included.',
+    sortOrder: 2,
     active: true,
   },
   {
     q: 'How far are the beaches?',
     a: 'Goyambokka Beach is 350 m away, Red Beach is 600 m away, and Silent Beach is 1 km away.',
-    sortOrder: 2,
+    sortOrder: 3,
     active: true,
   },
   {
     q: 'What are check in and check out times?',
     a: 'Check in is from 2:00 PM to 11:30 PM. Check out is from 10:00 AM to 11:00 AM.',
-    sortOrder: 3,
+    sortOrder: 4,
     active: true,
   },
   {
     q: 'Are children, pets, or parties allowed?',
-    a: 'Children of all ages are welcome. To keep the villa peaceful, pets, smoking indoors, and parties are not allowed.',
-    sortOrder: 4,
+    a: 'Children of all ages are welcome. To keep the property peaceful, pets, smoking indoors, and parties are not allowed.',
+    sortOrder: 5,
     active: true,
   },
   {
     q: 'How can I book and pay?',
     a: 'Reserve directly on our live Booking page for instant date locking, message us on WhatsApp (+94 71 153 9315), or book on Booking.com. We accept Visa, Mastercard, bank transfer, and cash.',
-    sortOrder: 5,
+    sortOrder: 6,
     active: true,
   },
   {
     q: 'Is parking available?',
-    a: 'Yes, free private parking is available inside the property.',
-    sortOrder: 6,
+    a: 'Yes, free gated parking is available inside the property.',
+    sortOrder: 7,
     active: true,
   },
 ];

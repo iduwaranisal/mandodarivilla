@@ -3,10 +3,10 @@ import { SITE_NAME } from '@/lib/seo';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${SITE_NAME} — Private Pool Villa in Tangalle`,
+    name: `${SITE_NAME} — 2-Suite Bed & Breakfast in Tangalle`,
     short_name: SITE_NAME,
     description:
-      'Private 2-bedroom pool villa in Goyambokka, Tangalle, Sri Lanka — 350m walk to Goyambokka Beach with free breakfast, 2 kitchens, and live direct booking.',
+      'Two separately bookable AC king suites in Goyambokka, Tangalle, Sri Lanka — 350m walk to Goyambokka Beach with swimming pool, daily housekeeping, free breakfast, and live direct booking.',
     start_url: '/',
     display: 'standalone',
     background_color: '#101e2b',

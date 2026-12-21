@@ -44,7 +44,7 @@ export const VILLA_INFO = {
   shortAddress: 'Goyambokka, Tangalle',
   phone: '+94 71 153 9315',
   displayPhone: '071 153 9315',
-  email: 'mandodaritwinvilla@gamail.com',
+  email: 'mandodaritwinvilla@gmail.com',
   whatsappUrl: 'https://api.whatsapp.com/send?phone=%2B94711539315',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61594344816504',
   bookingUrl: 'https://www.booking.com/hotel/lk/mandodari-twin-villa.html',
@@ -58,17 +58,17 @@ export const VILLA_INFO = {
 export const VILLA_PACKAGES: VillaPackage[] = [
   {
     id: 'entire-twin-villa',
-    name: 'Entire Twin Villa',
-    badge: 'Full Villa • Up to 4 Guests',
+    name: 'Both Twin Suites',
+    badge: '2 Suites • Up to 4 Guests',
     capacity: 'Up to 4 Adults',
     maxGuests: 4,
-    rate: 30000,
-    rateLabel: 'LKR 30,000 / night',
+    rate: 25000,
+    rateLabel: 'LKR 25,000 / night',
     image: '/images/new-jpg/IMG_4980.jpg',
-    shortDesc: '2 King AC Bedrooms • 2 Bathrooms • 2 Kitchens • Free Breakfast',
+    shortDesc: '2 King AC Suites • 2 Private Bathrooms • 2 Kitchens • Free Breakfast',
     description:
-      'The whole ground floor villa is yours: two king bedrooms with AC, two bathrooms, two kitchens, two washing machines, a garden patio, and your own private pool.',
-    tags: ['2 King Beds', 'Private Pool', 'Free Breakfast', '2 Kitchens'],
+      'Reserve both ground-floor suites together for families or friends: two AC king bedrooms, two private bathrooms, two kitchens, two washing machines, garden patio, and pool access.',
+    tags: ['2 King Suites', 'Pool Access', 'Free Breakfast', '2 Kitchens'],
   },
   {
     id: 'couple-retreat',
@@ -209,8 +209,8 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
-    q: 'What is included in LKR 30,000 per night?',
-    a: 'The entire villa for up to 4 guests: 2 AC king bedrooms, 2 bathrooms, 2 kitchens, 2 washing machines, free WiFi, private pool, parking, and free breakfast.',
+    q: 'What is included in LKR 25,000 per night?',
+    a: 'Both AC king suites for up to 4 guests: 2 private bathrooms, 2 kitchens, 2 washing machines, free WiFi, pool access, daily housekeeping, parking, and free breakfast.',
   },
   {
     q: 'How far are the beaches?',

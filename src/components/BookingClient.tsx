@@ -300,7 +300,7 @@ function SingleRangeCalendar({
                   ? 'Available for morning check-out (by 11:00 AM)'
                   : isBookedNight
                   ? inventoryMode === 'entire_villa'
-                    ? 'Full villa unavailable (1 or both rooms booked — try Private Twin Wing if 1 room is free)'
+                    ? 'Both suites unavailable (1 or both booked — try Twin Suite Wing if 1 suite is free)'
                     : 'Both rooms booked — unavailable'
                   : isOneRoomLeft
                   ? '1 room remaining — bookable!'
@@ -642,7 +642,7 @@ export default function BookingClient({
         </div>
 
         <p className="text-sm text-sand-light/80 leading-relaxed mb-6">
-          Your <strong className="text-white">{unitLabel}</strong> is now exclusively locked in our live system so no other guest can double-book your stay.
+          Your <strong className="text-white">{unitLabel}</strong> is now locked in our live system so no other guest can double-book your dates.
         </p>
 
         <div className="rounded-2xl border border-terracotta/35 bg-ocean-deep/70 p-5 mb-6">
@@ -789,8 +789,8 @@ export default function BookingClient({
                   <p className="text-xs text-sand-light/70 mb-2">{pkg.shortDesc}</p>
                   <span className="inline-block rounded-full bg-white/8 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-coastal-gold/90">
                     {pkg.inventoryMode === 'single_wing'
-                      ? '1 Room (2 Rooms Available)'
-                      : 'Full Villa (Locks Both Rooms)'}
+                      ? '1 Suite (2 Suites Available Independently)'
+                      : 'Both Suites (Wing A + Wing B)'}
                   </span>
                 </button>
               );
@@ -1003,8 +1003,8 @@ export default function BookingClient({
         <h3 className="font-serif text-2xl font-semibold text-white mb-1">{selectedPkg.name}</h3>
         <p className="text-xs text-coastal-gold/90 mb-4">
           {activeInventoryMode === 'single_wing'
-            ? '1 Private Wing (Room 1 or Room 2 auto-assigned)'
-            : 'Full Villa Exclusivity (Both Room 1 & Room 2)'}
+            ? '1 Suite Wing (Wing A or Wing B auto-assigned)'
+            : 'Both Twin Suites (Wing A & Wing B booked together)'}
         </p>
 
         <div className="flex flex-col gap-3 border-y border-white/10 py-4 text-sm">

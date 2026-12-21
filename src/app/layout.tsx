@@ -82,7 +82,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: ogImage,
           width: 1200,
           height: 630,
-          alt: `${SITE_NAME} — Private Pool Villa in Goyambokka, Tangalle, Sri Lanka`,
+          alt: `${SITE_NAME} — 2-Suite Bed & Breakfast with Pool in Goyambokka, Tangalle, Sri Lanka`,
         },
       ],
     },
